@@ -1,5 +1,6 @@
 import { juzgar } from '../practicas/memoria.js';
 import { juzgarTabla } from '../practicas/memoria-tabla.js';
+import { juzgarPilas } from '../practicas/memoria-pila.js';
 
 /** Código que resulta de las decisiones del estudiante (o de la solución). */
 export function armar(p, r) {
@@ -29,6 +30,7 @@ const listar = (datos) => (datos.length ? datos.join(', ') : 'vacía');
 /** Explica con hechos qué pasó al ejecutar: no solo si está bien. */
 export function explicar(r) {
   const { caso } = r;
+  if (caso.pilas) return explicarPilas(r);
   if (!caso.lista) return explicarTabla(r);
   const args = Object.entries(caso.args ?? {}).filter(([k]) => k !== 'dato').map(([k, v]) => ` y ${k} = ${v}`).join('');
   const con = caso.lista.length ? `Con la lista ${listar(caso.lista)}${args}` : 'Con la lista vacía';
@@ -57,7 +59,17 @@ function explicarTabla({ caso, fallo, queda, devuelve, encontrado }) {
   return `${con}, devuelve ${devuelve}. Debería devolver ${caso.devuelve}.`;
 }
 
-export const revisar = (p, r) => (p.banco === 'tabla' ? juzgarTabla : juzgar)(armar(p, r), p.casos);
+function explicarPilas({ caso, fallo, queda, devuelve }) {
+  const pilas = (ps) => Object.entries(ps).map(([k, v]) => `${k}: ${listar(v)}`).join('; ');
+  const con = caso.args?.formula ? `Con la fórmula ${caso.args.formula.join(' ')}` : `Con ${pilas(caso.pilas)}`;
+  if (fallo?.tipo === 'vacia') return `${con} hay NoSuchElementException: ${fallo.message}.`;
+  if (fallo) return `${con} hay un error: ${fallo.message}.`;
+  if (caso.queda && JSON.stringify(queda) !== JSON.stringify(caso.queda)) return `${con}, queda ${pilas(queda)}. Debería quedar ${pilas(caso.queda)}.`;
+  return `${con}, devuelve ${devuelve}. Debería devolver ${caso.devuelve}.`;
+}
+
+const JUECES = { tabla: juzgarTabla, pila: juzgarPilas };
+export const revisar = (p, r) => (JUECES[p.banco] ?? juzgar)(armar(p, r), p.casos);
 
 /** Revisa una predicción y explica la primera respuesta que no coincide. */
 export function revisarPrediccion(p, valor) {

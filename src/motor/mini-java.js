@@ -7,7 +7,7 @@
 const LIMITE = 400;
 const TOKEN = /\s*(?:(\d+(?:\.\d+)?)|"([^"]*)"|([\p{L}_][\p{L}\w]*)|(&&|\|\||[=!<>]=|<>|[-+*%!<>().,[\]]))/uy;
 
-/** Error que tendría el programa en Java. `tipo` es «compila», «nulo», «limites» o «infinito». */
+/** Error que tendría el programa en Java. `tipo` es «compila», «nulo», «limites», «vacia» o «infinito». */
 export class FalloJava extends Error {
   constructor(tipo, mensaje) { super(mensaje); this.tipo = tipo; }
 }
@@ -168,7 +168,7 @@ function ambito(e, nombre) {
   throw new FalloJava('compila', `${nombre} se usa antes de declararse`);
 }
 
-const ASIGNA = /^(?:((?:Nodo(?:<[^>]*>)?|int|boolean|Integer|T|K|V)(?:\[\])?) )?([\p{L}\w.]+)(?:\[([^\]]+)\])? = (.*);$/u;
+const ASIGNA = /^(?:((?:Nodo(?:<[^>]*>)?|int|boolean|Integer|String|T|K|V)(?:\[\])?) )?([\p{L}\w.]+)(?:\[([^\]]+)\])? = (.*);$/u;
 
 function asignacion(l, linea) {
   const m = l.match(ASIGNA);

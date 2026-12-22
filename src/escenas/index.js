@@ -1,9 +1,11 @@
 import { crearEscenaPila } from './pila.js';
 import { crearEscenaLista, describirLista } from './lista.js';
-import { pintarDibujo } from './dibujo.js';
+import { pintarDibujo, pintarFormula } from './dibujo.js';
 import { COMPANIAS } from './mapa.js';
 import { crearEscenaTabla, describirTabla, pintarCasilleros, pintarCuaderno } from './tabla.js';
 
+const DIBUJO = { pie: 'El dibujo', pintar: (svg, e) => pintarDibujo(svg, e.elementos) };
+const FORMULA = { pie: 'La fórmula', pintar: pintarFormula };
 const CASILLEROS = { pie: 'Los casilleros', pintar: pintarCasilleros };
 const CUADERNO = { pie: 'El cuaderno', pintar: pintarCuaderno };
 
@@ -12,7 +14,7 @@ const CUADERNO = { pie: 'El cuaderno', pintar: pintarCuaderno };
 export const ESCENAS = {
   pila: {
     crear: crearEscenaPila,
-    compania: () => ({ pie: 'El dibujo', pintar: (svg, e) => pintarDibujo(svg, e.elementos) }),
+    compania: (cual) => (cual === 'formula' ? FORMULA : DIBUJO),
     describir: (e) => [
       e.elementos.length ? `Pila, del fondo al tope: ${e.elementos.join(', ')}` : 'Pila vacía',
       e.fuera && `acaba de salir ${e.fuera}`,

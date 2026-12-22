@@ -1,7 +1,3 @@
-// Lección de pilas. Textos y ejemplos originales.
-// `codigo` lista fragmentos de las líneas que se resaltan en Java, y `pseudo`
-// los números de línea del pseudocódigo. Las pruebas revisan que existan.
-
 export const pilas = {
   id: 'pilas',
   titulo: 'Pilas',
@@ -27,91 +23,64 @@ export const pilas = {
   ],
   pasos: [
     {
-      titulo: 'Deshacer es una pila',
-      texto: [
-        'Un programa de dibujo recuerda cada acción para poder deshacerla. Aquí van tres: dibujar la pared, el techo y la puerta.',
-        'Si presionas «Deshacer», ¿qué desaparece? La puerta, porque fue lo último. Esa regla define una pila: <strong>el último que entra es el primero que sale</strong>. En inglés se abrevia LIFO.',
-      ],
+      titulo: 'Deshacer lo último',
+      texto: ['Un programa de dibujo guarda cada acción: pared, techo, puerta. Al presionar «Deshacer» desaparece la puerta, porque fue la última en entrar.'],
       estado: { elementos: ['Pared', 'Techo', 'Puerta'], activo: 'Puerta' },
       codigo: ['public class PilaArreglo<T> implements Pila<T> {'],
       pseudo: [],
     },
     {
-      titulo: 'Empieza vacía',
-      texto: [
-        'Guardamos la pila en un arreglo de 4 casillas. El fondo es la casilla 0.',
-        'La variable <code>tamano</code> cuenta los elementos. También señala la próxima casilla libre, y por eso no hace falta buscarla.',
-      ],
+      titulo: 'Un arreglo y un contador',
+      texto: ['La pila cabe en un arreglo de 4 casillas y el fondo es la 0. <code>tamano</code> cuenta los elementos y a la vez señala la próxima casilla libre.'],
       estado: { elementos: [] },
       codigo: ['elementos = (T[]) new Object[capacidad];', 'tamano = 0;'],
       pseudo: [],
     },
     {
-      titulo: 'push pone en el tope',
-      texto: [
-        'Dibujas la pared. <code>push("Pared")</code> la guarda en la casilla <code>tamano</code>, que ahora es 0, y luego suma 1.',
-        'El orden importa: primero se guarda y después se suma. Al revés, la casilla 0 quedaría vacía.',
-      ],
+      titulo: 'push: guardar y después sumar',
+      texto: ['La pared va a la casilla <code>tamano</code>, que es 0, y luego el contador sube. Si sumas primero, la casilla 0 queda vacía.'],
       estado: { elementos: ['Pared'], activo: 'Pared' },
       codigo: ['elementos[tamano] = elemento;', 'tamano++;'],
       pseudo: [1, 3, 4],
     },
     {
-      titulo: 'Lo nuevo tapa lo anterior',
-      texto: [
-        'Siguen el techo y la puerta. Cada uno queda encima del anterior y pasa a ser el tope.',
-        'La pared sigue ahí, pero ya no se puede tocar directamente: una pila solo deja trabajar con su tope.',
-      ],
+      titulo: 'push: lo nuevo tapa lo anterior',
+      texto: ['El techo y la puerta quedan encima. La pared sigue en la casilla 0, pero la pila solo deja trabajar con su tope.'],
       estado: { elementos: ['Pared', 'Techo', 'Puerta'], activo: 'Puerta' },
       codigo: ['elementos[tamano] = elemento;', 'tamano++;'],
       pseudo: [1, 3, 4],
     },
     {
-      titulo: 'peek mira sin sacar',
-      texto: [
-        'El menú quiere mostrar «Deshacer puerta». Necesita saber qué hay en el tope, sin quitarlo.',
-        '<code>peek()</code> devuelve la casilla <code>tamano - 1</code>. La pila queda igual que antes.',
-      ],
+      titulo: 'peek: mirar sin sacar',
+      texto: ['El menú quiere decir «Deshacer puerta» sin deshacerla todavía. <code>peek()</code> lee la casilla <code>tamano - 1</code> y no cambia nada.'],
       estado: { elementos: ['Pared', 'Techo', 'Puerta'], activo: 'Puerta', aviso: 'peek() devuelve "Puerta"' },
       codigo: ['return elementos[tamano - 1];'],
       pseudo: [12, 14],
     },
     {
-      titulo: 'pop saca el tope',
-      texto: [
-        'Ahora sí presionas «Deshacer». <code>pop()</code> resta 1 a <code>tamano</code>, vacía esa casilla y devuelve la puerta. En el dibujo, la puerta se borra.',
-        'Nada más se mueve. Por eso cuesta lo mismo con 3 elementos que con 3 millones.',
-      ],
+      titulo: 'pop: sacar el tope',
+      texto: ['Ahora sí se deshace: baja <code>tamano</code>, se vacía la casilla y se devuelve la puerta. Nada más se mueve, haya 3 elementos o 3 millones.'],
       estado: { elementos: ['Pared', 'Techo'], fuera: 'Puerta' },
       codigo: ['T tope = peek();', 'tamano--;', 'elementos[tamano] = null;', 'return tope;'],
       pseudo: [6, 7, 8, 9, 10],
     },
     {
-      titulo: 'Salen en orden inverso',
-      texto: [
-        'Deshaces otra vez y sale el techo. Entraron pared, techo, puerta; van saliendo puerta, techo, y al final saldría la pared.',
-        'Sirve para todo lo que deba recorrerse de regreso: volver a la página anterior, cerrar paréntesis o terminar llamadas a métodos.',
-      ],
+      titulo: 'pop: salen en orden inverso',
+      texto: ['Otro «Deshacer» y sale el techo. Ese orden sirve para todo lo que se recorre de regreso: páginas visitadas, paréntesis abiertos o llamadas a métodos.'],
       estado: { elementos: ['Pared'], fuera: 'Techo' },
       codigo: ['T tope = peek();', 'tamano--;', 'elementos[tamano] = null;', 'return tope;'],
       pseudo: [6, 7, 8, 9, 10],
     },
     {
       titulo: 'Los dos límites',
-      texto: [
-        'Con 4 elementos el arreglo está lleno. Un quinto <code>push</code> no tiene dónde guardar, así que lanza una excepción y la pila no cambia.',
-        'El otro límite es la pila vacía: <code>pop()</code> y <code>peek()</code> no tienen qué devolver y también lanzan una excepción. Antes de llamarlos, revisa <code>isEmpty()</code>.',
-      ],
+      texto: ['Con 4 elementos, un quinto <code>push</code> lanza una excepción. Con la pila vacía la lanzan <code>pop</code> y <code>peek</code>: revisa antes <code>isEmpty()</code>.'],
       estado: { elementos: ['Pared', 'Techo', 'Puerta', 'Sol'], aviso: 'push("Árbol"): pila llena' },
       codigo: ['if (tamano == elementos.length) {', 'throw new IllegalStateException("Pila llena");', 'if (isEmpty()) {', 'throw new NoSuchElementException("Pila vacía");'],
       pseudo: [2, 13],
     },
     {
       titulo: 'Todo cuesta O(1)',
-      texto: [
-        '<code>push</code>, <code>pop</code>, <code>peek</code>, <code>isEmpty</code> y <code>size</code> hacen un número fijo de operaciones, sin importar cuántos elementos haya. El arreglo ocupa O(n) de memoria.',
-        'El precio es que no puedes consultar el medio: para llegar a la pared hay que sacar todo lo que tiene encima. Si necesitas eso, busca otra estructura.',
-      ],
+      texto: ['Ninguna operación recorre el arreglo. A cambio, para llegar a la pared hay que sacar todo lo que tiene encima.'],
       estado: { elementos: ['Pared', 'Techo', 'Puerta'], activo: 'Puerta' },
       codigo: ['public void push(T elemento) {', 'public T pop() {', 'public T peek() {', 'public boolean isEmpty() {', 'public int size() {'],
       pseudo: [1, 6, 12],

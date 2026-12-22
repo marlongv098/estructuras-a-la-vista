@@ -12,3 +12,9 @@ export function pintarDibujo(svg, elementos) {
   svg.innerHTML = `<path class="p-suelo" d="M8 104H146"/>${elementos.map((e) => PARTES[e]).join('')}`;
   svg.setAttribute('aria-label', elementos.length ? `Dibujo con: ${elementos.join(', ')}` : 'Dibujo en blanco');
 }
+
+/** Fórmula que se está revisando, con cada paréntesis en su puesto. */
+export function pintarFormula(svg, { formula }) {
+  svg.innerHTML = `<path class="p-suelo" d="M14 74H140"/><text class="p-formula" x="77" y="62" text-anchor="middle">${formula.join('')}</text>`;
+  svg.setAttribute('aria-label', `Fórmula: ${formula.join(' ')}`);
+}
