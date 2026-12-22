@@ -1,7 +1,7 @@
 @font-face{font-family:Atkinson;src:url('@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2') format('woff2');font-weight:200 800;font-display:swap}
 @font-face{font-family:'Atkinson Mono';src:url('@fontsource-variable/atkinson-hyperlegible-mono/files/atkinson-hyperlegible-mono-latin-wght-normal.woff2') format('woff2');font-weight:200 800;font-display:swap}
 
-/* Color: un acento por paleta, con neutros oscuros y claros */
+/* Color: un solo acento, menta, sobre neutros oscuros y claros */
 :root{
   --fondo:light-dark(#f3f3ef,#0a0c0d);--tarjeta:light-dark(#fcfcfa,#131618);--hundido:light-dark(#f6f6f2,#0d0f10);
   --tinta:light-dark(#1a1d1f,#f1f2ee);--gris:light-dark(#5a6164,#a3abad);--linea:light-dark(#dcddd6,#262b2e);
@@ -11,8 +11,6 @@
   --acento:light-dark(#0c7f6b,#4cc9ae);--sobre-acento:light-dark(#fff,#06231d);--acento-texto:light-dark(#0a6857,#6fdcc4);
   --suave:light-dark(#dcefe9,#143029);--vivo:#36b89c;--claro:#c4e8df;
 }
-[data-paleta=indigo]{--acento:light-dark(#4453c9,#8f9dff);--sobre-acento:light-dark(#fff,#0e1230);--acento-texto:light-dark(#3a48b5,#aab5ff);--suave:light-dark(#e3e6fa,#20264a);--vivo:#7484f2;--claro:#d3d8fb;--anterior:#b3400f}
-[data-paleta=ambar]{--acento:light-dark(#8f5c00,#e9b44c);--sobre-acento:light-dark(#fff,#2a1b00);--acento-texto:light-dark(#7d5000,#f1c56c);--suave:light-dark(#f6e8cb,#35280f);--vivo:#dfa638;--claro:#f3e0b6}
 [data-tema=oscuro]{color-scheme:dark}[data-tema=claro]{color-scheme:light}
 
 *{box-sizing:border-box;min-width:0}
@@ -44,7 +42,6 @@ header{display:flex;align-items:center;gap:12px;padding:9px 16px;border-bottom:1
 .cuadro{display:grid;place-items:center;width:42px;padding:0}.abrir-indice{display:none}
 
 main{flex:1;min-height:0;display:grid;gap:12px;padding:12px;grid-template-columns:248px minmax(0,1.62fr) minmax(330px,1fr)}
-[data-orden=centro] main{grid-template-columns:248px minmax(330px,1fr) minmax(0,1.62fr)}[data-orden=centro] .grafico{order:3}
 .tarjeta{background:var(--tarjeta);border:1px solid var(--linea);border-radius:14px}
 .tarjeta-cabeza{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px 10px 16px}.tarjeta h2+p{margin-top:8px}
 
@@ -168,15 +165,10 @@ kbd{border:1px solid var(--linea);border-radius:5px;padding:0 6px;margin-right:4
 .pregunta button{text-align:left;font-weight:500}.pregunta button:is(.bien,.mal){opacity:1;border-color:currentColor}
 .sigue{font-weight:700}
 
-/* Comparador de la vista previa */
-.comparador{display:flex;flex-wrap:wrap;gap:6px 28px;padding:7px 16px;border-bottom:1px solid var(--linea);background:var(--tarjeta);font-size:14px}
-.comparador div{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.comparador button{min-height:32px;padding:2px 12px}.comparador button[aria-pressed=true]{background:var(--suave);border-color:var(--acento)}
-[data-muestra=menta]::before,[data-muestra=indigo]::before,[data-muestra=ambar]::before{content:'';display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px;background:#36b89c}
-[data-muestra=indigo]::before{background:#7484f2}[data-muestra=ambar]::before{background:#dfa638}
 
 @media(max-width:1180px){
   .abrir-indice{display:grid}
-  main,[data-orden=centro] main{grid-template-columns:minmax(0,1.25fr) minmax(310px,1fr)}[data-orden=centro] main{grid-template-columns:minmax(310px,1fr) minmax(0,1.25fr)}
+  main{grid-template-columns:minmax(0,1.25fr) minmax(310px,1fr)}
   .indice{display:none}.indice.abierto{display:flex;position:fixed;z-index:5;left:0;top:61px;bottom:0;width:min(320px,88vw);background:var(--fondo);border-right:1px solid var(--linea);padding:10px;box-shadow:0 10px 40px #0006}
 }
 @media(max-width:860px){
@@ -185,7 +177,7 @@ kbd{border:1px solid var(--linea);border-radius:5px;padding:0 6px;margin-right:4
 }
 @media(max-width:760px){
   .libro{height:auto;min-height:0}header{padding:8px 10px;gap:8px}.marca span{display:none}
-  main,[data-orden=centro] main{display:flex;flex-direction:column;gap:10px;padding:0 10px 14px}[data-orden=centro] .grafico{order:0}
+  main{display:flex;flex-direction:column;gap:10px;padding:0 10px 14px}
   .grafico{display:contents}.grafico-cabeza{padding:10px 2px 0}.grafico-cabeza small{display:none}h1{font-size:22px}
   /* El diagrama queda fijo arriba mientras se lee o se resuelve */
   .escena{position:sticky;top:0;z-index:2;flex:none;height:min(300px,37vh);margin-inline:-10px;border-radius:0;border-inline:0}

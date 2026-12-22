@@ -37,7 +37,7 @@ java/            código que se muestra en la lección, con sus pruebas JUnit
 
 La página lee los archivos `.java` directamente: el código que ve el estudiante es el mismo que se compila y se prueba.
 
-`npm run vista` genera una vista previa con un comparador de colores y órdenes de ventanas; el sitio usa lo que diga `DISENO` en `src/componentes/Comparador.jsx`.
+`npm run vista` genera la página en un solo archivo, para compartir una vista previa.
 
 Para agregar una lección: escribir su clase Java con pruebas, su archivo en `src/lecciones/`, su práctica en `src/practicas/` y sumarla a los dos `index.js`. Los ejercicios se agregan en `src/ejercicios/`: cada uno indica su código y los casos que debe cumplir. `npm test` revisa que cada línea resaltada exista en el código y que los diagramas sean coherentes.
 

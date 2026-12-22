@@ -9,7 +9,6 @@ import { Variables } from './componentes/Variables.jsx';
 import { TextoPaso } from './componentes/TextoPaso.jsx';
 import { ControlesPractica, Registro, vistaPractica } from './componentes/Practica.jsx';
 import { Ejercicio, pasosEjercicios, vistaEjercicio } from './componentes/Ejercicio.jsx';
-import { Comparador, DISENO } from './componentes/Comparador.jsx';
 
 const MODOS = ['leccion', 'practica', 'ejercicios'];
 
@@ -40,7 +39,6 @@ export function App() {
   const { seccion, modo, paso } = useRuta();
   const { leccion } = seccion;
   const [tema, ponerTema] = usePreferencia('tema', 'oscuro');
-  const [diseno, ponerDiseno] = usePreferencia('diseno', DISENO);
   const [leidas, ponerLeidas] = usePreferencia('leidas', []);
   const [menu, ponerMenu] = useState(false);
   // Las sesiones guardan objetos que cambian por dentro; esto vuelve a pintar.
@@ -52,10 +50,7 @@ export function App() {
   const siguiente = () => ir(paso < ultimo ? paso + 2 : 'practica');
   const anterior = () => paso > 0 && ir(paso);
 
-  useEffect(() => {
-    document.documentElement.dataset.tema = tema;
-    document.documentElement.dataset.paleta = diseno.paleta;
-  }, [tema, diseno.paleta]);
+  useEffect(() => { document.documentElement.dataset.tema = tema; }, [tema]);
   useEffect(() => {
     document.title = `${leccion.corto} · Estructuras a la vista`;
     scrollTo(0, 0);
@@ -84,16 +79,15 @@ export function App() {
     // `version` cambia cuando la sesión lo hace.
   }, [seccion, leccion, modo, paso, sesion, version]);
 
-  const codigo = <Codigo key="codigo" titulo={modo === 'practica' ? 'Lo que se ejecutó' : 'Código'} java={seccion.java} pseudocodigo={leccion.pseudocodigo} marcas={vista.marcas} />;
-  const variables = <Variables key="variables" tipo={leccion.escena} estado={vista.estado} />;
+  const codigo = <Codigo titulo={modo === 'practica' ? 'Lo que se ejecutó' : 'Código'} java={seccion.java} pseudocodigo={leccion.pseudocodigo} marcas={vista.marcas} />;
+  const variables = <Variables tipo={leccion.escena} estado={vista.estado} />;
   const texto = modo === 'leccion'
-    ? <TextoPaso key="texto" leccion={leccion} paso={paso} onSiguiente={siguiente} onAnterior={anterior} />
-    : <Registro key="texto" practica={sesion.practica} />;
+    ? <TextoPaso leccion={leccion} paso={paso} onSiguiente={siguiente} onAnterior={anterior} />
+    : <Registro practica={sesion.practica} />;
 
   return (
-    <div className="libro" data-orden={diseno.orden}>
+    <div className="libro">
       <Encabezado modo={modo} onModo={(m) => ir(m === 'leccion' ? 1 : m)} tema={tema} onTema={() => ponerTema(tema === 'oscuro' ? 'claro' : 'oscuro')} menu={menu} onMenu={() => ponerMenu(!menu)} />
-      {import.meta.env.MODE === 'vista' && <Comparador diseno={diseno} onCambio={ponerDiseno} />}
       <main>
         <Indice actual={seccion} leidas={leidas} abierto={menu} />
         <section className="tarjeta grafico" aria-label="Ejemplo gráfico">
@@ -105,7 +99,7 @@ export function App() {
         <div className="columna">
           {modo === 'ejercicios'
             ? <Ejercicio key={`${leccion.id}-${sesion.ejercicios.cual}`} seccion={seccion} sesion={sesion.ejercicios} onCambio={refrescar} />
-            : diseno.orden === 'codigo' ? [codigo, texto, variables] : [texto, codigo, variables]}
+            : <>{texto}{codigo}{variables}</>}
         </div>
       </main>
     </div>
