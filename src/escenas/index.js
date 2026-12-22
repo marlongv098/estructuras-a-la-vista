@@ -2,10 +2,12 @@ import { crearEscenaPila } from './pila.js';
 import { crearEscenaLista, describirLista } from './lista.js';
 import { pintarDibujo, pintarFormula } from './dibujo.js';
 import { COMPANIAS } from './mapa.js';
+import { describirCola, pintarCafeteria } from './cola.js';
 import { crearEscenaTabla, describirTabla, pintarCasilleros, pintarCuaderno } from './tabla.js';
 
 const DIBUJO = { pie: 'El dibujo', pintar: (svg, e) => pintarDibujo(svg, e.elementos) };
 const FORMULA = { pie: 'La fórmula', pintar: pintarFormula };
+const CAFETERIA = { pie: 'La cafetería', pintar: pintarCafeteria };
 const CASILLEROS = { pie: 'Los casilleros', pintar: pintarCasilleros };
 const CUADERNO = { pie: 'El cuaderno', pintar: pintarCuaderno };
 
@@ -29,6 +31,12 @@ export const ESCENAS = {
     variables: (e) => Object.entries(e.punteros ?? {}).filter(([, a]) => a).map(([nombre, a]) => (
       typeof a === 'string' ? [nombre, e.nodos[a].texto ?? a] : [nombre.replace(' = null', ''), 'null']
     )),
+  },
+  cola: {
+    crear: crearEscenaTabla,
+    compania: () => CAFETERIA,
+    describir: describirCola,
+    variables: (e) => [...Object.entries(e.vars).map(([n, v]) => [n, String(v)]), ['elementos.length', String(e.tablas[0].casillas.length)]],
   },
   tabla: {
     crear: crearEscenaTabla,

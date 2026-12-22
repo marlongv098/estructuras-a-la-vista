@@ -7,6 +7,7 @@ const DENSO = { paso: 66, casilla: [58, 50, 16], bloque: [52, 44, 32], salto: 88
 const MARGEN = 30; // de la losa alrededor de las casillas
 const SEPARACION = 54; // entre dos tablas
 const VUELO = 74; // altura a la que espera un código que todavía no entra
+const SALIDA = 140; // qué tan atrás queda el bloque que sale
 const DURACION = 800;
 const NS = 'http://www.w3.org/2000/svg';
 const idDe = (x) => x.id ?? x.clave;
@@ -20,11 +21,15 @@ const punto = (p) => p.map((n) => n.toFixed(2)).join(' ');
  *   tablas:   [{ nombre, largo, borradas?, casillas: [[{ clave, valor?, id? }]] }]
  *             largo = nodos que caben al frente; 0 si el código va en la casilla.
  *             `id` distingue dos bloques con la misma clave; si falta, es la clave.
+ *             `bandeja` reserva lugar para el bloque que sale.
  *             Un null dentro de una cadena deja su lugar vacío.
  *   fuera?:   { clave, en: [tabla, casilla] }   código que espera sobre una casilla
  *   mira?:    [[tabla, casilla]]                casillas que se revisan
  *   saltos?:  [casilla]                         recorrido del sondeo en la tabla 0
  *   cuenta?:  { texto, en: [tabla, casilla] }
+ *   marcas?:  { nombre: casilla }               etiquetas sobre casillas de la tabla 0
+ *   salio?:   clave                             bloque que acaba de salir, fuera de la losa
+ *   aviso?:   texto
  *   punteros?: { nombre: id }   activo?: id   vars?: { nombre: valor }
  */
 export function crearEscenaTabla(svg) {
@@ -60,7 +65,7 @@ export function crearEscenaTabla(svg) {
       return [c, g];
     }));
     capas.losa.innerHTML = filas.map((f, t) => losa(f.borde, estado.tablas[t].nombre)).join('');
-    const izquierda = Math.min(...filas.map((f) => proyectar(f.borde.x0, f.borde.y1)[0])) - 26;
+    const izquierda = Math.min(...filas.map((f) => proyectar(f.borde.x0, f.borde.y1)[0]), estado.tablas.some((t) => t.bandeja) ? proyectar(-SALIDA, m.bloque[1])[0] : 0) - 26;
     const derecha = Math.max(...filas.map((f) => proyectar(f.borde.x1, f.borde.y0)[0])) + 26;
     const abajo = Math.max(...filas.map((f) => proyectar(f.borde.x1, f.borde.y1)[1])) + 46;
     const arriba = 150;
@@ -90,6 +95,7 @@ export function crearEscenaTabla(svg) {
     const lugares = new Map();
     const xDe = (i) => i * m.paso;
     const [bw, bd, bh] = m.bloque;
+    const letraDe = (clave) => (String(clave).length > 3 ? m.letra * 0.85 : m.letra);
     const [cw, cd, ch] = m.casilla;
     const centrar = (cw - bw) / 2;
     const miradas = new Set((estado.mira ?? []).map(String));
@@ -102,7 +108,7 @@ export function crearEscenaTabla(svg) {
       const escritoValor = conValor ? `<text class="valor" text-anchor="middle" x="${vx}" y="${vy + 6}">${valor}</text>` : '';
       salida.set(`b${id}`, {
         capa: 'bloques', v: [x, y, z], fondo: x + y + z * 0.9, clase: `bloque${id === estado.activo ? ' activo' : ''}`,
-        html: `${cubo(m.bloque, celda)}<text style="font-size:${m.letra}px" text-anchor="middle" transform="${sobreCaraIzquierda(bw / 2, bd, bh / 2 - m.letra * 0.33)}">${clave}</text>${escritoValor}`,
+        html: `${cubo(m.bloque, celda)}<text style="font-size:${letraDe(clave)}px" text-anchor="middle" transform="${sobreCaraIzquierda(bw / 2, bd, bh / 2 - m.letra * 0.33)}">${clave}</text>${escritoValor}`,
       });
     };
 
@@ -121,6 +127,7 @@ export function crearEscenaTabla(svg) {
         });
       });
     });
+    if (estado.salio) bloque({ clave: estado.salio }, [-SALIDA, (cd - bd) / 2, 0]);
     if (estado.fuera) {
       const [k, i] = estado.fuera.en;
       const ocupada = !estado.tablas[k].largo && estado.tablas[k].casillas[i].length;
@@ -152,6 +159,21 @@ export function crearEscenaTabla(svg) {
       const z = espera ? lugares.get(estado.fuera.clave).z + bh : ch + (!estado.tablas[k].largo && estado.tablas[k].casillas[i].length ? bh : 0);
       salida.set(`q${estado.cuenta.texto}`, { capa: 'punteros', v: [xDe(i) + cw / 2, filas[k].y0 + cd / 2, z], clase: 'puntero auxiliar', html: etiqueta(estado.cuenta.texto) });
     }
+    const sobre = new Map();
+    for (const [nombre, i] of Object.entries(estado.marcas ?? {})) {
+      const nivel = sobre.get(i) ?? 0;
+      sobre.set(i, nivel + 1);
+      const z = ch + (estado.tablas[0].casillas[i].length ? bh : 0) + nivel * 30;
+      salida.set(`m${nombre}`, { capa: 'punteros', v: [xDe(i) + cw / 2, cd * 0.35, z], clase: `puntero${nombre === 'libre' ? ' auxiliar' : ''}${nivel ? ' nueva' : ''}`, html: etiqueta(nombre) });
+    }
+    if (estado.salio) salida.set('salio', { capa: 'punteros', v: [-SALIDA + bw / 2, cd / 2, bh], clase: 'puntero auxiliar', html: etiqueta('salió') });
+    if (estado.aviso) {
+      const w = estado.aviso.length * 10.8 + 36;
+      const { borde } = filas[0];
+      const x = proyectar(borde.x0, borde.y1)[0] + w / 2;
+      const y = proyectar(borde.x1, borde.y1)[1];
+      salida.set(`a${estado.aviso}`, { capa: 'punteros', fijo: [x, y], v: [0, 0, 0], clase: 'aviso', html: `<rect x="${-w / 2}" y="-20" width="${w}" height="36" rx="8"/><text y="4" text-anchor="middle">${estado.aviso}</text>` });
+    }
     for (const [nombre, clave] of Object.entries(estado.punteros ?? {})) {
       const p = lugares.get(clave);
       // Debajo del nodo: encima taparía el número del que está detrás.
@@ -164,7 +186,7 @@ export function crearEscenaTabla(svg) {
   function pintar(e) {
     e.nodo.style.opacity = e.o;
     if (!e.flecha) {
-      e.nodo.setAttribute('transform', `translate(${punto(proyectar(...e.v))})`);
+      e.nodo.setAttribute('transform', `translate(${punto(e.fijo ?? proyectar(...e.v))})`);
       return;
     }
     const puntos = Array.from({ length: e.v.length / 3 }, (_, i) => proyectar(...e.v.slice(i * 3, i * 3 + 3)));
@@ -195,7 +217,7 @@ export function crearEscenaTabla(svg) {
         piezas.set(clave, e);
       }
       if (e.html !== meta.html) { e.nodo.innerHTML = meta.html; e.html = meta.html; }
-      Object.assign(e, { flecha: meta.flecha, fondo: meta.fondo });
+      Object.assign(e, { flecha: meta.flecha, fijo: meta.fijo, fondo: meta.fondo });
       e.nodo.setAttribute('class', meta.clase);
       const viaja = clave[0] === 'b' && (e.v[0] !== meta.v[0] || e.v[1] !== meta.v[1]);
       cambios.push({ e, desde: e.v.length === meta.v.length ? e.v : meta.v, hasta: meta.v, o0: e.o, o1: 1, viaja });

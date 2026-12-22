@@ -15,6 +15,6 @@ export const libro = [
   ] },
   { titulo: 'Pilas y colas', secciones: [
     { titulo: 'Pilas', leccion: 'pilas' },
-    { titulo: 'Colas' },
+    { titulo: 'Colas', leccion: 'colas' },
   ] },
 ];

@@ -7,7 +7,7 @@
 const LIMITE = 400;
 const TOKEN = /\s*(?:(\d+(?:\.\d+)?)|"([^"]*)"|([\p{L}_][\p{L}\w]*)|(&&|\|\||[=!<>]=|<>|[-+*%!<>().,[\]]))/uy;
 
-/** Error que tendría el programa en Java. `tipo` es «compila», «nulo», «limites», «vacia» o «infinito». */
+/** Error que tendría el programa en Java. `tipo` es «compila», «nulo», «limites», «vacia», «excepcion» o «infinito». */
 export class FalloJava extends Error {
   constructor(tipo, mensaje) { super(mensaje); this.tipo = tipo; }
 }
@@ -215,6 +215,7 @@ function bloque(lineas, i) {
       if ((m = l.match(/^return ?(.*);$/))) salida.push({ tipo: 'return', linea: i, valor: m[1] ? expresion(m[1]) : null });
       else if ((m = l.match(/^(\w+)(\+\+|--);$/))) salida.push({ tipo: 'cuenta', linea: i, nombre: m[1], suma: m[2] === '++' ? 1 : -1 });
       else if ((m = asignacion(l, i))) salida.push(m);
+      else if ((m = l.match(/^throw new (\w+)\((.*)\);$/))) salida.push({ tipo: 'lanza', linea: i, clase: m[1], mensaje: m[2] });
       else if ((m = l.match(/^(\w+)\(\);$/))) salida.push({ tipo: 'metodo', linea: i, nombre: m[1] });
       else if (/^\w+\.\w+\(.*\);$/.test(l)) salida.push({ tipo: 'llamada', linea: i, llamada: expresion(l.slice(0, -1)) });
       else throw new Error(`Línea no admitida: ${l}`);
@@ -265,6 +266,9 @@ function* correr(pasos, e, dentro = false) {
       } else if (p.tipo === 'metodo') {
         yield { linea: p.linea, texto: `Llama a ${p.nombre}()` };
         yield* e.entrar(p.nombre, []);
+      } else if (p.tipo === 'lanza') {
+        yield { linea: p.linea, texto: `Lanza ${p.clase}` };
+        throw new FalloJava('excepcion', `${p.clase}: ${p.mensaje}`);
       } else if (p.tipo === 'llamada') {
         p.llamada.leer(e);
         yield { linea: p.linea, texto: 'Llamada' };

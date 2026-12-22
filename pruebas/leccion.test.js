@@ -10,6 +10,7 @@ import { ejercicios } from '../src/ejercicios/index.js';
 import { armar, explicar, revisar, revisarPrediccion, salidas } from '../src/ejercicios/revisar.js';
 import { probar } from '../src/practicas/memoria.js';
 import { camposTabla, crearObjeto, juzgarTabla } from '../src/practicas/memoria-tabla.js';
+import { enOrden } from '../src/escenas/cola.js';
 import { recorrer } from '../src/escenas/lista.js';
 import { proyectar } from '../src/motor/proyeccion.js';
 import { enRuta } from '../src/motor/animacion.js';
@@ -25,7 +26,7 @@ function revisarCodigo(l, java, [codigo, pseudo], donde) {
 }
 
 function revisarTabla(estado, donde) {
-  const ids = [...estado.tablas.flatMap((t) => t.casillas.flat()), estado.fuera].filter(Boolean).map((x) => x.id ?? x.clave);
+  const ids = [...estado.tablas.flatMap((t) => t.casillas.flat()), estado.fuera, estado.salio && { clave: estado.salio }].filter(Boolean).map((x) => x.id ?? x.clave);
   assert.equal(new Set(ids).size, ids.length, `${donde}: bloque repetido`);
   for (const t of estado.tablas) {
     const n = t.casillas.length;
@@ -37,7 +38,18 @@ function revisarTabla(estado, donde) {
   for (const id of [estado.activo, ...Object.values(estado.punteros ?? {})]) if (id !== undefined) assert.ok(ids.includes(id), `${donde}: ${id}`);
 }
 
+function revisarCola(estado, donde) {
+  revisarTabla(estado, donde);
+  const orden = enOrden(estado);
+  const { casillas } = estado.tablas[0];
+  assert.equal(orden.length, casillas.flat().length);
+  // Los pedidos ocupan casillas seguidas desde el frente, dando la vuelta.
+  orden.forEach((clave, i) => assert.equal(casillas[(estado.marcas.frente + i) % casillas.length][0]?.clave, clave, donde));
+  assert.equal(estado.marcas.libre, orden.length === casillas.length ? undefined : (estado.marcas.frente + orden.length) % casillas.length, donde);
+}
+
 function revisarEstado(l, estado, donde) {
+  if (l.escena === 'cola') { revisarCola(estado, donde); return; }
   if (l.escena === 'tabla') { revisarTabla(estado, donde); return; }
   if (l.escena === 'pila') {
     const todos = [...estado.elementos, estado.fuera].filter(Boolean);
@@ -83,7 +95,7 @@ for (const l of lecciones) {
       const r = p.ejecutar(op.id, dato);
       revisarCodigo(l, java, r.codigo, r.texto);
       revisarEstado(l, r.estado, r.texto);
-      if (p.datos) assert.deepEqual(recorrer(r.estado), p.datos());
+      if (p.datos) assert.deepEqual((l.escena === 'cola' ? enOrden : recorrer)(r.estado), p.datos());
     }
   });
 }

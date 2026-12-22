@@ -1,4 +1,5 @@
 import { practicaPila } from './pila.js';
+import { practicaCola } from './cola.js';
 import { practicaInvertir, practicaLista } from './listas.js';
 import { practicaColisiones, practicaCreciente, practicaMapas, practicaSimple } from './tablas.js';
 import { practicaCircular, practicaTraza } from './traza.js';
@@ -6,6 +7,7 @@ import { practicaCircular, practicaTraza } from './traza.js';
 // Cada práctica recibe las líneas del código Java que muestra su lección.
 export const practicas = {
   pilas: practicaPila,
+  colas: practicaCola,
   simples: () => practicaLista(),
   dobles: () => practicaLista({ doble: true }),
   circular: practicaCircular,
