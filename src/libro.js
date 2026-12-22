@@ -3,9 +3,9 @@ export const libro = [
   { titulo: 'Lista enlazada', secciones: [
     { titulo: 'Simple', leccion: 'simples' },
     { titulo: 'Doble', leccion: 'dobles' },
-    { titulo: 'Circular' },
+    { titulo: 'Circular', leccion: 'circular' },
     { titulo: 'Invertir una lista', leccion: 'invertir' },
-    { titulo: 'Otras propiedades' },
+    { titulo: 'Otras propiedades', leccion: 'propiedades' },
   ] },
   { titulo: 'Hashing', secciones: [
     { titulo: 'Tabla hash' },

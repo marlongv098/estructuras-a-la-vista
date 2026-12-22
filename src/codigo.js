@@ -7,7 +7,7 @@ export function limpiarJava(fuente) {
 }
 
 /** Rango [inicio, fin] de líneas de un método, según su sangría. */
-function rangoMetodo(lineas, metodo) {
+export function rangoMetodo(lineas, metodo) {
   const inicio = lineas.findIndex((l) => new RegExp(`^\\s*(public|private) .*\\b${metodo}\\(.*\\{$`).test(l));
   if (inicio < 0) throw new Error(`No existe el método ${metodo}`);
   const sangria = lineas[inicio].match(/^\s*/)[0];
@@ -26,9 +26,11 @@ export function sinSangria(lineas) {
 
 /**
  * Índices de las líneas que contienen un fragmento. «metodo> texto» busca solo
- * dentro de ese método, para líneas que se repiten en la clase.
+ * dentro de ese método, para líneas que se repiten en la clase. Un número es
+ * directamente el índice de la línea.
  */
 export function buscarLineas(lineas, fragmento) {
+  if (typeof fragmento === 'number') return [fragmento];
   const [, metodo, texto] = fragmento.match(/^(?:(\w+)> )?(.*)$/);
   const [a, b] = metodo ? rangoMetodo(lineas, metodo) : [0, lineas.length - 1];
   return lineas.flatMap((l, i) => (i >= a && i <= b && l.trim().replace(/^(public|private) /, '') === texto.replace(/^(public|private) /, '') ? [i] : []));

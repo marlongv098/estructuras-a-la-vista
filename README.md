@@ -1,6 +1,14 @@
 # Estructuras a la vista
 
-Estructuras de datos paso a paso, en español, con diagramas que se mueven y código Java. Hay cuatro lecciones: **Pilas**, **Listas simplemente enlazadas**, **Listas doblemente enlazadas** e **Invertir una lista enlazada**. Cada una trae 9 pasos, práctica libre y 3 preguntas.
+Libro interactivo de estructuras de datos en español, con diagramas que se mueven y código Java. Se lee en tres columnas: índice, ejemplo gráfico, y código con texto.
+
+| Capítulo | Secciones | Estado |
+| --- | --- | --- |
+| 1. Lista enlazada | Simple, doble, circular, invertir una lista, otras propiedades | Escrito |
+| 2. Hashing | Tabla hash, colisiones, redimensionar y rehashear, conjuntos y mapas | Pendiente |
+| 3. Pilas y colas | Pilas, colas | Pilas, en versión piloto |
+
+Cada sección del capítulo 1 trae pasos, práctica libre, dos ejercicios y tres preguntas. Casi todos los ejercicios ejecutan el código que arma el estudiante y muestran en el diagrama lo que produjo.
 
 ## Uso
 
@@ -15,17 +23,19 @@ npm run build                 # genera dist/
 ## Cómo está organizado
 
 ```
-src/motor/       proyección isométrica y animación; no conocen ninguna estructura
+src/motor/       proyección isométrica, animación e intérprete de un Java mínimo
+src/libro.js     índice del libro
 src/escenas/     dibujan una estructura a partir de un estado
 src/lecciones/   textos, estados, líneas resaltadas y preguntas (solo datos)
-src/practicas/   lo que ocurre en la práctica libre de cada lección
-src/principal.js une todo: pasos, práctica, preguntas y dirección (#simples-3)
+src/practicas/   lo que ocurre en la práctica libre de cada lección; memoria.js crea los nodos
+src/ejercicios/  problemas de cada capítulo, su revisión y su panel
+src/principal.js une todo: pasos, práctica, ejercicios y dirección (#simples-3)
 java/            código que se muestra en la lección, con sus pruebas JUnit
 ```
 
 La página lee los archivos `.java` directamente: el código que ve el estudiante es el mismo que se compila y se prueba.
 
-Para agregar una lección: escribir su clase Java con pruebas, su archivo en `src/lecciones/`, su práctica en `src/practicas/` y sumarla a los dos `index.js`. `npm test` revisa que cada línea resaltada exista en el código y que los diagramas sean coherentes.
+Para agregar una lección: escribir su clase Java con pruebas, su archivo en `src/lecciones/`, su práctica en `src/practicas/` y sumarla a los dos `index.js`. Los ejercicios se agregan en `src/ejercicios/`: cada uno indica su código y los casos que debe cumplir. `npm test` revisa que cada línea resaltada exista en el código y que los diagramas sean coherentes.
 
 ## Publicar en GitHub Pages
 

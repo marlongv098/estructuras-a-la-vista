@@ -41,81 +41,49 @@ export const listasSimples = {
   pasos: [
     {
       titulo: 'Una ruta de bus en un solo sentido',
-      texto: [
-        'Un bus sale de la Terminal, pasa por el Parque y llega al Museo. En cada parada, el conductor solo necesita saber <strong>cuál es la siguiente</strong>.',
-        'Una lista simplemente enlazada funciona igual. La lista guarda dónde empieza, en <code>cabeza</code>, y cada elemento señala al que sigue. El último no señala a nadie: su referencia es <code>null</code>.',
-      ],
+      texto: ['Un bus va de la Terminal al Museo pasando por el Parque, y las paradas cambian cada semana. Cada una guarda solo la siguiente; <code>cabeza</code> dice dónde empieza la ruta.'],
       estado: base,
       codigo: ['private Nodo<T> cabeza;'],
       pseudo: [],
     },
     {
-      titulo: 'Cada parada es un nodo',
-      texto: [
-        'Un nodo tiene dos partes: el <code>dato</code> y la referencia <code>siguiente</code>, que es la casilla azul del dibujo.',
-        'Los nodos pueden estar en cualquier lugar de la memoria. Lo que los mantiene en orden son las flechas, no su posición. Por eso no hay índices como en un arreglo.',
-      ],
-      estado: { ...base, activo: 'Parque' },
-      codigo: ['T dato;', 'Nodo<T> siguiente;'],
-      pseudo: [],
-    },
-    {
       titulo: 'addFirst: primero, enganchar el nuevo',
-      texto: [
-        'La ruta ahora debe salir del Portal. Creamos su nodo y hacemos que apunte a la cabeza actual, la Terminal.',
-        'La lista todavía no cambió: <code>cabeza</code> sigue en la Terminal y, si la recorres, el Portal no aparece.',
-      ],
+      texto: ['La ruta ahora sale del Portal. El nodo nuevo apunta a la Terminal, pero <code>cabeza</code> no ha cambiado: si recorres la lista, el Portal todavía no aparece.'],
       estado: { ...conPortal, activo: 'Portal' },
       codigo: ['addFirst> Nodo<T> nuevo = new Nodo<>(dato);', 'addFirst> nuevo.siguiente = cabeza;'],
       pseudo: [2, 3],
     },
     {
       titulo: 'addFirst: después, mover la cabeza',
-      texto: [
-        'Ahora <code>cabeza</code> pasa al Portal y la ruta queda completa. Fueron dos cambios, sin importar el tamaño de la lista: O(1).',
-        '¿Y si mueves la cabeza primero? Ya nadie señalaría la Terminal, y perderías la lista entera. <strong>Primero engancha, después suelta.</strong>',
-      ],
+      texto: ['Dos cambios, con cualquier tamaño: O(1). Si mueves la cabeza primero, nadie señala la Terminal y se pierde la ruta. <strong>Primero engancha, después suelta.</strong>'],
       estado: { ...cuatro, activo: 'Portal' },
       codigo: ['addFirst> cabeza = nuevo;'],
       pseudo: [4],
     },
     {
       titulo: 'addLast: caminar hasta el final',
-      texto: [
-        'Para agregar el Estadio al final hay que encontrar el último nodo, y la lista solo sabe dónde empieza. La referencia <code>actual</code> avanza de parada en parada.',
-        'Se detiene en el Museo, porque su <code>siguiente</code> es <code>null</code>. Con n nodos son n − 1 avances: O(n).',
-      ],
+      texto: ['Para agregar el Estadio hay que llegar al último nodo. <code>actual</code> avanza hasta que su <code>siguiente</code> es <code>null</code>: O(n).'],
       estado: { ...cuatro, punteros: { cabeza: 'Portal', actual: 'Museo' }, activo: 'Museo' },
       codigo: ['addLast> Nodo<T> actual = cabeza;', 'addLast> while (actual.siguiente != null) {', 'addLast> actual = actual.siguiente;'],
       pseudo: [8, 9, 10],
     },
     {
       titulo: 'addLast: enganchar el nuevo',
-      texto: [
-        'El Museo deja de apuntar a <code>null</code> y apunta al Estadio, que pasa a ser el último.',
-        'Enganchar es inmediato. Lo que cuesta es llegar hasta ahí.',
-      ],
+      texto: ['El Museo apunta al Estadio. Enganchar es inmediato; lo que cuesta es llegar hasta ahí.'],
       estado: redirigir({ ...cinco, activo: 'Estadio', punteros: { cabeza: 'Portal', actual: 'Museo' } }, { 'Museo.sig': 'Estadio' }),
       codigo: ['addLast> actual.siguiente = new Nodo<>(dato);'],
       pseudo: [11],
     },
     {
       titulo: 'remove: encontrar al de atrás',
-      texto: [
-        'Cierran el Parque. Para quitarlo hay que cambiar la flecha de la parada <em>anterior</em>, y un nodo no sabe quién lo señala.',
-        'Por eso avanzan dos referencias juntas: <code>actual</code> busca el dato y <code>anterior</code> va un paso atrás.',
-      ],
+      texto: ['Cierran el Parque y hay que cambiar la flecha de la parada <em>anterior</em>. Por eso avanzan dos referencias, con <code>anterior</code> un paso atrás de <code>actual</code>.'],
       estado: { ...cinco, activo: 'Parque', punteros: { cabeza: 'Portal', anterior: 'Terminal', actual: 'Parque' } },
       codigo: ['remove> while (actual != null && !Objects.equals(actual.dato, dato)) {', 'remove> anterior = actual;', 'remove> actual = actual.siguiente;'],
       pseudo: [15, 16, 17],
     },
     {
       titulo: 'remove: saltarse el nodo',
-      texto: [
-        'La Terminal apunta ahora al Museo, y el bus ya no pasa por el Parque. Ningún otro nodo se movió.',
-        'El Parque todavía apunta al Museo, pero nadie lo señala a él. Cuando termina el método, Java puede liberar su memoria.',
-        'Si el dato está en la cabeza no hay anterior: en ese caso se mueve <code>cabeza</code>.',
-      ],
+      texto: ['La Terminal apunta al Museo y el bus ya no pasa por el Parque. Si el dato estuviera en la cabeza no habría anterior: se movería <code>cabeza</code>.'],
       estado: redirigir(
         { ...cinco, nodos: { ...cinco.nodos, Parque: { col: 2, suelto: true } }, punteros: { cabeza: 'Portal', anterior: 'Terminal' } },
         { 'Terminal.sig': 'Museo' },
@@ -125,10 +93,7 @@ export const listasSimples = {
     },
     {
       titulo: 'Qué es barato y qué es caro',
-      texto: [
-        'Agregar o quitar al inicio cuesta O(1). Agregar al final, buscar, quitar un dato y leer la posición <code>i</code> cuestan O(n), porque hay que caminar desde la cabeza.',
-        'Conviene cuando trabajas sobre todo al inicio o no sabes cuántos elementos habrá. Si lees mucho por posición, conviene más un arreglo.',
-      ],
+      texto: ['Al inicio, agregar o quitar cuesta O(1). Agregar al final, buscar o leer la posición <code>i</code> cuesta O(n), porque siempre se camina desde la cabeza.'],
       estado: fila(['Portal', 'Terminal', 'Museo', 'Estadio'], { cols: [0, 1, 2, 3] }),
       codigo: ['public void addFirst(T dato) {', 'public void addLast(T dato) {', 'public boolean remove(T dato) {', 'public T get(int indice) {'],
       pseudo: [1, 6, 13],

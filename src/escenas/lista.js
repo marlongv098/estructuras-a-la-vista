@@ -6,6 +6,7 @@ const FONDO = 56;
 const ALTO = 38;
 const PASO = 128; // distancia entre columnas
 const CARRIL = 108; // distancia entre la lista y el carril de los nodos sueltos
+const FILA = 158; // distancia entre filas, cuando hay más de una
 const CELDA = 20; // ancho de cada casilla de referencia
 const DURACION = 800;
 
@@ -22,13 +23,14 @@ const punto = (p) => p.map((n) => n.toFixed(2)).join(' ');
  * Escena de una lista enlazada.
  *
  * Estado:
- *   nodos:    { nombre: { col, suelto? } }   suelto = fuera de la fila
+ *   nodos:    { nombre: { col, fila?, suelto?, texto? } }   suelto = fuera de la fila
  *   flechas:  [{ de, a, tipo: 'sig' | 'ant', nueva? }]   a = null dibuja «null»
  *   punteros: { nombre: nodo | null | { col, nivel? } }   null no se dibuja;
  *             { col } pone la etiqueta en ese lugar, sin señalar ningún nodo
  *   activo?:  nombre del nodo resaltado
  */
-export function crearEscenaLista(svg, { columnas = 5, doble = false } = {}) {
+export function crearEscenaLista(svg, medidas = {}) {
+  let doble = false;
   svg.innerHTML = '';
   const capaNodos = grupo('bloques', svg);
   const capaFlechas = grupo('flechas', svg);
@@ -39,41 +41,63 @@ export function crearEscenaLista(svg, { columnas = 5, doble = false } = {}) {
   let cancelar = null;
   let cerrar = null;
 
-  encuadrar(columnas);
+  encuadrar(medidas);
 
-  function encuadrar(n) {
+  /** Ajusta la vista al tamaño de la lista. Si cambia el tipo de nodo, empieza de cero. */
+  function encuadrar({ columnas: n = 5, filas = 1, doble: d = false }) {
+    if (d !== doble) {
+      terminar();
+      doble = d;
+      for (const mapa of [nodos, flechas, punteros]) { for (const e of mapa.values()) e.nodo.remove(); mapa.clear(); }
+    }
+    const [izquierda, baja] = proyectar(0, (filas - 1) * FILA);
     const [derecha, abajo] = proyectar((n - 1) * PASO + LARGO, 0);
-    const ancho = derecha + 46 + 154;
-    svg.setAttribute('viewBox', `-100 -128 ${ancho.toFixed(0)} ${(abajo + 128 + 100).toFixed(0)}`);
+    const ancho = derecha + 46 + 154 - izquierda;
+    svg.setAttribute('viewBox', `${(izquierda - 100).toFixed(0)} -128 ${ancho.toFixed(0)} ${(abajo + baja + 128 + 100).toFixed(0)}`);
   }
 
-  const lugar = ({ col, suelto }) => ({ x: col * PASO, y: suelto ? CARRIL : 0, z: 0 });
+  const lugar = ({ col, fila: f = 0, suelto }) => ({ x: col * PASO, y: f * FILA + (suelto ? CARRIL : 0), z: 0, f });
 
-  /** Extremos de una flecha sobre la cara de arriba de los nodos. */
-  function extremos(f, donde) {
+  /** Cinco puntos por los que pasa una flecha. Las rectas reparten los del medio. */
+  function trazo(f, donde) {
     const o = donde(f.de);
     const esSig = f.tipo === 'sig';
     const d = f.a === null ? null : donde(f.a);
+    const x0 = o.x + (esSig ? LARGO - CELDA / 2 : CELDA / 2);
+    const recta = (a, b) => [0, 0.25, 0.5, 0.75, 1].flatMap((k) => a.map((n, i) => mezclar(n, b[i], k)));
+
+    if (d && d.f !== o.f) { // hacia otra fila: llega al borde más cercano
+      const x = Math.min(Math.max(x0, d.x + 14), d.x + LARGO - 32);
+      const inicio = [x0, o.y + FONDO / 2, ALTO];
+      if (d.y < o.y) return recta(inicio, [x, d.y + FONDO + 3, 4]);
+      // Baja por la orilla de su propia cara para no tapar el nombre.
+      return [inicio, [x0, o.y + FONDO, ALTO], [x0, o.y + FONDO + 6, 0], [x0, o.y + FONDO + 6, 0], [x, d.y + 3, ALTO]].flat();
+    }
+    if (d && esSig && (d === o || f.de === f.a || o.x - d.x > PASO * 1.5)) { // regreso largo: rodea por delante
+      const fuera = o.x + LARGO + 22;
+      const frente = o.y + FONDO + 34;
+      const x = d.x + LARGO * (f.de === f.a ? 0.3 : 0.5);
+      return [[x0, o.y + FONDO * 0.4, ALTO], [fuera, o.y + FONDO * 0.4, ALTO], [fuera, frente, 0], [x, frente, 0], [x, d.y + FONDO + 2, 4]].flat();
+    }
     const haciaDerecha = d ? d.x > o.x || (d.x === o.x && esSig) : (f.lado ?? (esSig ? 'der' : 'izq')) === 'der';
     const carril = haciaDerecha ? FONDO * 0.3 : FONDO * 0.72;
-    const x0 = o.x + (esSig ? LARGO - CELDA / 2 : CELDA / 2);
-    if (!d) return [x0, o.y + carril, ALTO, o.x + (haciaDerecha ? LARGO + 24 : -24), o.y + carril, ALTO];
-    return [x0, o.y + carril, ALTO, d.x + (haciaDerecha ? 3 : LARGO - 3), d.y + carril, ALTO];
+    if (!d) return recta([x0, o.y + carril, ALTO], [o.x + (haciaDerecha ? LARGO + 24 : -24), o.y + carril, ALTO]);
+    return recta([x0, o.y + carril, ALTO], [d.x + (haciaDerecha ? 3 : LARGO - 3), d.y + carril, ALTO]);
   }
 
-  function crearNodo(nombre) {
+  function crearNodo(nombre, { texto }) {
     const nodo = grupo('bloque', capaNodos);
     const c = caja(LARGO, FONDO, ALTO);
     const celda = (x) => `<path class="celda" d="M${[[x, 0], [x + CELDA, 0], [x + CELDA, FONDO], [x, FONDO]].map(([a, b]) => punto(proyectar(a, b, ALTO))).join('L')}Z"/>`;
     nodo.innerHTML = `<path class="cara arriba" d="${c.arriba}"/>${celda(LARGO - CELDA)}${doble ? celda(0) : ''}
       <path class="cara izquierda" d="${c.izquierda}"/><path class="cara derecha" d="${c.derecha}"/>
       <text text-anchor="middle" transform="${sobreCaraIzquierda(LARGO / 2, FONDO, ALTO / 2 - 6)}"></text>`;
-    nodo.querySelector('text').textContent = nombre;
+    nodo.querySelector('text').textContent = texto ?? nombre;
     return nodo;
   }
   function crearFlecha(tipo) {
     const nodo = grupo(`flecha ${tipo}`, capaFlechas);
-    nodo.innerHTML = '<circle r="3.5"/><line/><path/><text text-anchor="middle">null</text>';
+    nodo.innerHTML = '<circle r="3.5"/><polyline/><path/><text text-anchor="middle">null</text>';
     return nodo;
   }
   function crearPuntero(nombre) {
@@ -90,12 +114,13 @@ export function crearEscenaLista(svg, { columnas = 5, doble = false } = {}) {
     e.nodo.style.opacity = e.o;
   };
   const pintarFlecha = (e) => {
-    const a = proyectar(...e.v.slice(0, 3));
-    const b = proyectar(...e.v.slice(3));
+    const puntos = [0, 3, 6, 9, 12].map((i) => proyectar(...e.v.slice(i, i + 3)));
+    const inicio = puntos[0];
+    const a = puntos[3];
+    const b = puntos[4];
     const [circulo, linea, punta, texto] = e.nodo.children;
-    circulo.setAttribute('cx', a[0]); circulo.setAttribute('cy', a[1]);
-    linea.setAttribute('x1', a[0]); linea.setAttribute('y1', a[1]);
-    linea.setAttribute('x2', b[0]); linea.setAttribute('y2', b[1]);
+    circulo.setAttribute('cx', inicio[0]); circulo.setAttribute('cy', inicio[1]);
+    linea.setAttribute('points', puntos.map(punto).join(' '));
     const giro = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI;
     punta.setAttribute('d', e.aNull ? 'M0 -8V8' : 'M1 0L-11 -6V6Z');
     punta.setAttribute('transform', `translate(${punto(b)}) rotate(${giro.toFixed(1)})`);
@@ -138,7 +163,7 @@ export function crearEscenaLista(svg, { columnas = 5, doble = false } = {}) {
       }
     };
 
-    const metasNodos = new Map(Object.keys(estado.nodos).map((n) => { const p = donde(n); return [n, { v: [p.x, p.y, p.z] }]; }));
+    const metasNodos = new Map(Object.keys(estado.nodos).map((n) => { const p = donde(n); return [n, { v: [p.x, p.y, p.z], texto: estado.nodos[n].texto }]; }));
     llevar(nodos, metasNodos, crearNodo, pintarNodo, ([x, y]) => [x, y, 60]);
     for (const [n, e] of nodos) e.nodo.classList.toggle('activo', n === estado.activo);
     [...nodos].sort(([, a], [, b]) => {
@@ -146,15 +171,16 @@ export function crearEscenaLista(svg, { columnas = 5, doble = false } = {}) {
       return prof(a) - prof(b);
     }).forEach(([, e]) => capaNodos.append(e.nodo));
 
-    const metasFlechas = new Map(estado.flechas.map((f) => [`${f.de}.${f.tipo}`, { v: extremos(f, donde), aNull: f.a === null, nueva: f.nueva, tipo: f.tipo }]));
-    llevar(flechas, metasFlechas, (_, m) => crearFlecha(m.tipo), pintarFlecha, (v) => [...v.slice(0, 3), ...v.slice(0, 3)]);
+    const metasFlechas = new Map(estado.flechas.map((f) => [`${f.de}.${f.tipo}`, { v: trazo(f, donde), aNull: f.a === null, nueva: f.nueva, tipo: f.tipo }]));
+    llevar(flechas, metasFlechas, (_, m) => crearFlecha(m.tipo), pintarFlecha, (v) => [0, 1, 2, 3, 4].flatMap(() => v.slice(0, 3)));
 
     const apilados = new Map();
     const metasPunteros = new Map(Object.entries(estado.punteros ?? {}).filter(([, a]) => a).map(([nombre, a]) => {
       const col = typeof a === 'string' ? estado.nodos[a].col : a.col;
       const base = typeof a === 'string' ? donde(a) : lugar({ col });
-      const nivel = a.nivel ?? apilados.get(col) ?? 0;
-      apilados.set(col, nivel + 1);
+      const pila = `${col}.${base.f}`;
+      const nivel = a.nivel ?? apilados.get(pila) ?? 0;
+      apilados.set(pila, nivel + 1);
       const [x, y] = proyectar(base.x + LARGO / 2, base.y + FONDO / 2, ALTO);
       return [nombre, { v: [x, y - 4 - nivel * 27], nueva: typeof a !== 'string' }];
     }));
@@ -178,13 +204,40 @@ export function crearEscenaLista(svg, { columnas = 5, doble = false } = {}) {
   return { mostrar, terminar, encuadrar };
 }
 
-/** Orden en que se visitan los nodos desde la cabeza. Se detiene si hay un ciclo. */
+/**
+ * Orden en que se visitan los nodos. Empieza en la cabeza; en una lista
+ * circular, después del último; al unir dos listas, después del nodo guía.
+ * Se detiene si vuelve a un nodo ya visitado.
+ */
 export function recorrer(estado) {
   const sig = new Map(estado.flechas.filter((f) => f.tipo === 'sig').map((f) => [f.de, f.a]));
+  const p = estado.punteros ?? {};
   const orden = [];
-  let n = estado.punteros?.cabeza;
+  let n = p.cabeza ?? (p.ultimo ? sig.get(p.ultimo) : sig.get('guía'));
   while (typeof n === 'string' && !orden.includes(n)) { orden.push(n); n = sig.get(n); }
   return orden;
+}
+
+/** Nodo al que se regresa después de recorrer toda la lista, si lo hay. */
+export function regreso(estado) {
+  const fin = recorrer(estado).at(-1);
+  return estado.flechas.find((f) => f.tipo === 'sig' && f.de === fin)?.a ?? null;
+}
+
+/** Lugares de n nodos en ronda: ida por la fila de atrás y vuelta por la de adelante. */
+export function lugaresRonda(n) {
+  const arriba = n < 3 ? n : Math.ceil(n / 2);
+  return Array.from({ length: n }, (_, i) => (i < arriba ? { col: i, fila: 0 } : { col: arriba - 1 - (i - arriba), fila: 1 }));
+}
+
+/** Estado de una lista circular simple. */
+export function ronda(nombres, { lugares = lugaresRonda(nombres.length), punteros, ...resto } = {}) {
+  return {
+    nodos: Object.fromEntries(nombres.map((n, i) => [n, lugares[i]])),
+    flechas: nombres.map((n, i) => ({ de: n, a: nombres[(i + 1) % nombres.length], tipo: 'sig' })),
+    punteros: { ...(nombres.length ? { ultimo: nombres.at(-1) } : {}), ...punteros },
+    ...resto,
+  };
 }
 
 /** Estado de una lista completa y bien enlazada. `cols` permite dejar huecos. */
@@ -212,9 +265,12 @@ export function redirigir(estado, cambios, resto = {}) {
 
 export function describirLista(estado) {
   const orden = recorrer(estado);
-  const partes = [orden.length ? `Lista desde la cabeza: ${orden.join(', ')}` : 'Lista vacía'];
+  const decir = (n) => estado.nodos[n].texto ?? n;
+  const vuelve = regreso(estado);
+  const partes = [orden.length ? `Lista: ${orden.map(decir).join(', ')}` : 'Lista vacía'];
+  if (vuelve) partes.push(`después vuelve a ${decir(vuelve)}`);
   const sueltos = Object.keys(estado.nodos).filter((n) => !orden.includes(n));
-  if (sueltos.length) partes.push(`sin alcanzar desde la cabeza: ${sueltos.join(', ')}`);
-  for (const [n, a] of Object.entries(estado.punteros ?? {})) if (n !== 'cabeza' && a) partes.push(`${n} señala ${typeof a === 'string' ? a : 'null'}`);
+  if (sueltos.length) partes.push(`sin alcanzar: ${sueltos.map(decir).join(', ')}`);
+  for (const [n, a] of Object.entries(estado.punteros ?? {})) if (n !== 'cabeza' && a) partes.push(`${n} señala ${typeof a === 'string' ? decir(a) : 'null'}`);
   return partes.join('. ');
 }

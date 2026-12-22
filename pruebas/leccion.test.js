@@ -5,7 +5,10 @@ import { lecciones } from '../src/lecciones/index.js';
 import { practicas } from '../src/practicas/index.js';
 import { buscarLineas, extraerMetodo, limpiarJava } from '../src/codigo.js';
 import { PARTES } from '../src/escenas/dibujo.js';
-import { PARADAS } from '../src/escenas/mapa.js';
+import { FICHAS, PARADAS } from '../src/escenas/mapa.js';
+import { ejercicios } from '../src/ejercicios/capitulo-1.js';
+import { armar, explicar, revisar, salidas } from '../src/ejercicios/revisar.js';
+import { probar } from '../src/practicas/memoria.js';
 import { recorrer } from '../src/escenas/lista.js';
 import { proyectar } from '../src/motor/proyeccion.js';
 import { enRuta } from '../src/motor/animacion.js';
@@ -30,7 +33,8 @@ function revisarEstado(l, estado, donde) {
     return;
   }
   const existe = (n) => assert.ok(estado.nodos[n], `${donde}: no existe ${n}`);
-  for (const n of Object.keys(estado.nodos)) assert.ok(PARADAS[n], `${donde}: ${n} no está en el mapa`);
+  const conocidos = { ...PARADAS, ...FICHAS };
+  for (const n of Object.keys(estado.nodos)) assert.ok(conocidos[n] || estado.compania === 'horario' || Number(n) || n === 'guía', `${donde}: ${n} no tiene dibujo`);
   for (const f of estado.flechas) { existe(f.de); if (f.a !== null) existe(f.a); }
   const claves = estado.flechas.map((f) => `${f.de}.${f.tipo}`);
   assert.equal(new Set(claves).size, claves.length, `${donde}: referencia repetida`);
@@ -54,7 +58,7 @@ for (const l of lecciones) {
     }
   });
   test(`${l.id}: la práctica funciona con muchas operaciones al azar`, () => {
-    const p = practicas[l.id]();
+    const p = practicas[l.id](java);
     let semilla = 7;
     const azar = (n) => { semilla = (semilla * 1103515245 + 12345) % 2147483648; return Math.floor(semilla / 65536) % n; };
     for (let i = 0; i < 500; i++) {
@@ -72,10 +76,15 @@ for (const l of lecciones) {
 
 test('simples y dobles: los pasos terminados dejan la ruta esperada', () => {
   const ruta = (id, i) => recorrer(lecciones.find((l) => l.id === id).pasos[i].estado);
-  assert.deepEqual(ruta('simples', 2), ['Terminal', 'Parque', 'Museo']);
-  assert.deepEqual(ruta('simples', 5), ['Portal', 'Terminal', 'Parque', 'Museo', 'Estadio']);
-  assert.deepEqual(ruta('simples', 7), ['Portal', 'Terminal', 'Museo', 'Estadio']);
-  assert.deepEqual(ruta('dobles', 6), ['Terminal', 'Museo', 'Estadio']);
+  assert.deepEqual(ruta('simples', 1), ['Terminal', 'Parque', 'Museo']);
+  assert.deepEqual(ruta('simples', 4), ['Portal', 'Terminal', 'Parque', 'Museo', 'Estadio']);
+  assert.deepEqual(ruta('simples', 6), ['Portal', 'Terminal', 'Museo', 'Estadio']);
+  assert.deepEqual(ruta('dobles', 5), ['Terminal', 'Museo', 'Estadio']);
+  assert.deepEqual(ruta('circular', 3), ['Rojo', 'Azul', 'Verde', 'Ámbar', 'Lila']);
+  assert.deepEqual(ruta('circular', 4), ['Azul', 'Verde', 'Ámbar', 'Lila', 'Rojo']);
+  assert.deepEqual(ruta('circular', 6), ['Rojo', 'Verde', 'Ámbar', 'Lila']);
+  assert.deepEqual(ruta('propiedades', 6), ['5', '10', '25', '40']);
+  assert.deepEqual(ruta('propiedades', 7), ['5', '10', '20', '25', '35', '40']);
   assert.deepEqual(ruta('invertir', 3), ['Terminal']);
   assert.deepEqual(ruta('invertir', 7), ['Museo', 'Parque', 'Terminal']);
 });
@@ -97,4 +106,69 @@ test('una ruta empieza y termina en sus extremos', () => {
   assert.deepEqual(enRuta([a, b], 0), a);
   assert.deepEqual(enRuta([a, b], 1), b);
   assert.equal(enRuta([a, b], 0.5).x, 5);
+});
+
+/* Intérprete: debe dar lo mismo que el código Java probado con JUnit */
+const metodo = (clase, nombre) => codigoDe({ java: clase, metodo: nombre });
+test('el intérprete ejecuta los métodos de las listas', () => {
+  const abcd = ['A', 'B', 'C', 'D'];
+  for (const [forma, clase] of [['doble', 'ListaDoble'], ['circular', 'ListaCircular']]) {
+    const mas = probar(metodo(clase, 'addLast'), { forma, lista: abcd, nuevo: 'E', args: { dato: 'E' } });
+    assert.deepEqual(mas.ida, [...abcd, 'E'], clase);
+    if (forma === 'doble') assert.deepEqual(mas.vuelta, ['E', 'D', 'C', 'B', 'A']);
+  }
+  for (const [forma, clase] of [['simple', 'ListaSimple'], ['circular', 'ListaCircular']]) {
+    for (const dato of [...abcd, 'Z']) {
+      const r = probar(metodo(clase, 'remove'), { forma, lista: abcd, args: { dato } });
+      assert.deepEqual(r.ida, abcd.filter((x) => x !== dato), `${clase} ${dato}`);
+      assert.equal(r.devuelve, dato !== 'Z');
+    }
+  }
+  assert.deepEqual(probar(metodo('ListaSimple', 'invertir'), { lista: abcd }).ida, ['D', 'C', 'B', 'A']);
+  assert.equal(probar(metodo('PropiedadesLista', 'medio'), { forma: 'suelta', lista: abcd }).devuelve, 'C');
+  assert.equal(probar(metodo('PropiedadesLista', 'tieneCiclo'), { forma: 'suelta', lista: abcd }).devuelve, false);
+  for (const vuelveA of abcd) assert.equal(probar(metodo('PropiedadesLista', 'tieneCiclo'), { forma: 'suelta', lista: abcd, vuelveA }).devuelve, true);
+});
+test('el intérprete reconoce los fallos típicos', () => {
+  const fallo = (lineas) => probar(lineas, { lista: ['A', 'B'] }).fallo?.tipo;
+  assert.equal(fallo(['Nodo<T> x = null;', 'x.siguiente = cabeza;']), 'nulo');
+  assert.equal(fallo(['x = cabeza;']), 'compila');
+  assert.equal(fallo(['while (cabeza != null) {', '    tamano++;', '}']), 'infinito');
+});
+test('unir, ejecutado hasta el final en la práctica, ordena los seis datos', () => {
+  const p = practicas.propiedades(codigoDe({ java: 'PropiedadesLista' }));
+  p.elegir('unir');
+  let r;
+  while (!p.terminada()) r = p.ejecutar();
+  assert.deepEqual(recorrer(r.estado), ['5', '10', '20', '25', '35', '40']);
+});
+
+/* Ejercicios */
+const combinar = (listas) => listas.reduce((r, l) => r.flatMap((a) => l.map((x) => [...a, x])), [[]]);
+const permutar = (xs) => (xs.length < 2 ? [xs] : xs.flatMap((x, i) => permutar([...xs.slice(0, i), ...xs.slice(i + 1)]).map((r) => [x, ...r])));
+for (const [id, lista] of Object.entries(ejercicios)) {
+  assert.ok(lecciones.some((l) => l.id === id), id);
+  for (const p of lista.filter((x) => x.tipo !== 'salida')) {
+    test(`${id}: «${p.titulo}» acepta la solución y explica cada intento equivocado`, () => {
+      const solucion = p.tipo === 'error' ? p.linea : p.solucion;
+      assert.equal(revisar(p, solucion).bien, true);
+      if (p.tipo === 'error') {
+        const v = revisar(p, null);
+        assert.equal(v.bien, false);
+        assert.ok(explicar(v));
+        return;
+      }
+      const intentos = p.tipo === 'completar' ? combinar(p.huecos.map((h) => h.map((_, i) => i))) : permutar(p.lineas.map((_, i) => i));
+      const buenos = intentos.filter((r) => {
+        const v = revisar(p, r);
+        if (!v.bien) assert.match(explicar(v), /\.$/, armar(p, r).join('\n'));
+        return v.bien;
+      });
+      if (p.tipo === 'completar') assert.deepEqual(buenos, [p.solucion]);
+      else assert.ok(buenos.some((r) => String(r) === String(p.solucion)));
+    });
+  }
+}
+test('sale uno de cada tres', () => {
+  assert.deepEqual(salidas(['Rojo', 'Azul', 'Verde', 'Ámbar', 'Lila'], 3), ['Verde', 'Rojo', 'Lila', 'Azul']);
 });
