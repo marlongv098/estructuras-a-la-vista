@@ -2,8 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>Estructuras a la vista</title>
-<meta name="claude:search" content="Lecciones interactivas en español sobre pilas (stack, LIFO), listas simplemente enlazadas, listas doblemente enlazadas e inversión de una lista. Cada una avanza paso a paso con pseudocódigo y Java, y trae práctica libre y preguntas con explicación. Fondo amarillo y diagrama isométrico. Visualizador de estructuras de datos.">
+<title>Maqueta del libro</title>
+<meta name="claude:search" content="Maqueta en español de un libro interactivo de estructuras de datos en tres columnas: índice, diagrama isométrico animado y código Java con texto. Permite comparar dos órdenes de la tercera columna y probar las lecciones de listas enlazadas y pilas.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Estructuras de datos paso a paso, con diagramas que se mueven y código en Java.">
 <link rel="stylesheet" href="/src/estilo.css">
@@ -11,15 +11,12 @@
 <body>
 <header>
   <p class="marca">Estructuras a la vista</p>
-  <nav aria-label="Secciones de la lección">
-    <button id="modo-leccion" data-modo="leccion">Lección</button>
-    <button id="modo-practica" data-modo="practica">Práctica libre</button>
-    <button id="modo-preguntas" data-modo="preguntas">Preguntas</button>
-  </nav>
+  <button id="abrir-indice" aria-expanded="false" aria-controls="indice">Índice</button>
+  <div class="propuesta" role="group" aria-label="Alternativa de la tercera columna"><span>Tercera columna:</span><button data-opcion="a">A. Texto primero</button><button data-opcion="b">B. Código primero</button></div>
 </header>
-<nav class="temario" id="temario" aria-label="Lecciones"></nav>
 
 <main>
+  <nav class="temas" id="indice" aria-label="Índice del libro"></nav>
   <section class="escena" aria-label="Diagrama">
     <h1 id="titulo"></h1>
     <svg id="diagrama" role="img" aria-label=""></svg>
@@ -27,6 +24,12 @@
     <p class="leyenda" id="leyenda" hidden><span class="l-sig">siguiente</span><span class="l-ant">anterior</span></p>
   </section>
 
+<div class="columna">
+  <nav class="modos" aria-label="Secciones de la lección">
+    <button id="modo-leccion" data-modo="leccion">Lección</button>
+    <button id="modo-practica" data-modo="practica">Práctica libre</button>
+    <button id="modo-preguntas" data-modo="preguntas">Preguntas</button>
+  </nav>
   <section class="panel" id="leccion">
     <div class="texto" aria-live="polite">
       <p class="cuenta" id="cuenta"></p>
@@ -51,8 +54,6 @@
   </section>
 
   <section class="panel" id="preguntas" hidden></section>
-</main>
-
 <section class="codigo" aria-labelledby="codigo-titulo">
   <div class="codigo-cabeza">
     <h2 id="codigo-titulo">El código completo</h2>
@@ -60,6 +61,9 @@
   </div>
   <ol id="lineas" class="lineas" tabindex="0" aria-label="Código"></ol>
 </section>
+</div>
+</main>
+
 
 <footer>
   <p>Código, textos y dibujos propios. Inspirado en <a href="https://byte-sized-algorithms.vercel.app/">Algo Lab</a>, de Dilum Sanjaya.</p>

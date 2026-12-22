@@ -1,5 +1,6 @@
 import './estilo.css';
 import { lecciones } from './lecciones/index.js';
+import { libro } from './libro.js';
 import { practicas } from './practicas/index.js';
 import { crearEscenaPila } from './escenas/pila.js';
 import { crearEscenaLista, describirLista } from './escenas/lista.js';
@@ -45,10 +46,12 @@ function abrirLeccion(l) {
   $('titulo').textContent = l.titulo;
   $('pie').textContent = ESCENAS[l.escena].pie;
   $('leyenda').hidden = !l.doble;
-  document.title = `${l.corto} · Estructuras a la vista`;
   $('pasos').innerHTML = l.pasos.map((p, i) => `<li><button data-paso="${i + 1}" aria-label="Paso ${i + 1}: ${p.titulo}" title="${p.titulo}">${i + 1}</button></li>`).join('');
-  $('temario').innerHTML = lecciones.map((x) => `<a href="#${x.id}-1"${x === l ? ' aria-current="page"' : ''}>${x.corto}</a>`).join('');
-  $('temario').querySelector('[aria-current]').scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  $('indice').innerHTML = `<ol>${libro.map((c, i) => `<li><h2>${i + 1}. ${c.titulo}</h2><ol>${c.secciones.map((x, k) => {
+    const texto = `<span>${i + 1}.${k + 1}</span> ${x.titulo}`;
+    if (!x.leccion) return `<li class="pendiente">${texto}</li>`;
+    return `<li><a href="#${x.leccion}-1"${x.leccion === l.id ? ' aria-current="page"' : ''}>${texto}</a></li>`;
+  }).join('')}</ol></li>`).join('')}</ol><p>En gris, por escribir.</p>`;
   if (!sesiones.has(l.id)) sesiones.set(l.id, { practica: practicas[l.id](), llamadas: [], dato: null });
   crearPreguntas();
 }
@@ -66,6 +69,8 @@ function mostrarCodigo(marcas = ui.marcas) {
   const lineas = esJava ? java : leccion.pseudocodigo;
   const marcadas = new Set(esJava ? marcas[0].flatMap((f) => buscarLineas(java, f)) : marcas[1].map((n) => n - 1));
   $('lineas').innerHTML = pintarCodigo(lineas, (_, i) => marcadas.has(i));
+  const primera = $('lineas').querySelector('.marcada');
+  if (primera) $('lineas').scrollTop = Math.max(0, primera.offsetTop - 60);
   const clave = lineas.filter((_, i) => marcadas.has(i));
   $('clave').hidden = !clave.length;
   $('clave').innerHTML = clave.length ? pintarCodigo(sinSangria(clave), () => false) : '';
@@ -130,7 +135,8 @@ function operar(op) {
 
 /* Preguntas */
 function crearPreguntas() {
-  const sigue = lecciones[lecciones.indexOf(leccion) + 1];
+  const orden = libro.flatMap((c) => c.secciones).filter((x) => x.leccion).map((x) => lecciones.find((l) => l.id === x.leccion));
+  const sigue = orden[orden.indexOf(leccion) + 1];
   $('preguntas').innerHTML = '<h2>Comprueba lo que entendiste</h2>' + leccion.preguntas.map((q, i) => `
     <fieldset class="pregunta" data-q="${i}"><legend>${q.texto}</legend>
     ${q.opciones.map((o, j) => `<button data-o="${j}">${o}</button>`).join('')}
@@ -151,7 +157,7 @@ function responder(boton) {
 const irA = (fin) => { location.hash = `${leccion.id}-${fin}`; };
 function leerDireccion(animar = true) {
   const [id, fin = '1'] = location.hash.slice(1).split('-');
-  const nueva = lecciones.find((l) => l.id === id) ?? lecciones[0];
+  const nueva = lecciones.find((l) => l.id === id) ?? lecciones.find((l) => l.id === 'simples');
   const cambia = nueva !== leccion;
   abrirLeccion(nueva);
   ui.modo = ['practica', 'preguntas'].includes(fin) ? fin : 'leccion';
@@ -181,7 +187,7 @@ const anterior = () => ui.paso > 0 && irA(ui.paso);
 $('siguiente').addEventListener('click', siguiente);
 $('anterior').addEventListener('click', anterior);
 alClic($('pasos'), 'button', (b) => irA(b.dataset.paso));
-alClic(document.querySelector('header nav'), 'button', (b) => irA(b.dataset.modo === 'leccion' ? ui.paso + 1 : b.dataset.modo));
+alClic(document.querySelector('.modos'), 'button', (b) => irA(b.dataset.modo === 'leccion' ? ui.paso + 1 : b.dataset.modo));
 alClic($('fichas'), 'button', (b) => {
   sesiones.get(leccion.id).dato = b.dataset.dato;
   mostrarPractica();
@@ -191,9 +197,20 @@ alClic($('operaciones'), 'button', (b) => operar(b.dataset.op));
 alClic($('preguntas'), '.pregunta button', responder);
 alClic(document.querySelector('.codigo-cabeza'), '[data-codigo]', (b) => { ui.codigo = b.dataset.codigo; mostrarCodigo(); });
 addEventListener('keydown', (e) => {
-  if (ui.modo !== 'leccion' || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('#lineas, .temario')) return;
+  if (ui.modo !== 'leccion' || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('#lineas, .temas')) return;
   if (e.key === 'ArrowRight') siguiente();
   if (e.key === 'ArrowLeft') anterior();
 });
+// Solo para la maqueta: compara dos órdenes de la tercera columna.
+function elegirOpcion(o) {
+  document.body.dataset.opcion = o;
+  for (const b of document.querySelectorAll('[data-opcion]')) if (b !== document.body) b.setAttribute('aria-pressed', b.dataset.opcion === o);
+  if (leccion) mostrarCodigo();
+}
+alClic(document.querySelector('.propuesta'), '[data-opcion]', (b) => elegirOpcion(b.dataset.opcion));
+const abrirIndice = (si) => { $('indice').classList.toggle('abierto', si); $('abrir-indice').setAttribute('aria-expanded', si); };
+$('abrir-indice').addEventListener('click', () => abrirIndice(!$('indice').classList.contains('abierto')));
+alClic($('indice'), 'a', () => abrirIndice(false));
+elegirOpcion('b');
 addEventListener('hashchange', () => leerDireccion());
 leerDireccion(false);
