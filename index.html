@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Estructuras a la vista</title>
+<meta name="claude:search" content="Lección interactiva en español sobre pilas (stack, LIFO). Muestra bloques que se apilan paso a paso con pseudocódigo y Java, un modo de práctica libre con push, pop y peek, y preguntas con explicación. Fondo amarillo y diagrama isométrico. Visualizador de estructuras de datos.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Estructuras de datos paso a paso, con diagramas que se mueven y código en Java.">
+<link rel="stylesheet" href="/src/estilo.css">
+</head>
+<body>
+<header>
+  <p class="marca">Estructuras a la vista</p>
+  <nav aria-label="Secciones de la lección">
+    <button id="modo-leccion" data-modo="leccion">Lección</button>
+    <button id="modo-practica" data-modo="practica">Práctica libre</button>
+    <button id="modo-preguntas" data-modo="preguntas">Preguntas</button>
+  </nav>
+</header>
+
+<main>
+  <section class="escena" aria-label="Diagrama">
+    <h1 id="titulo"></h1>
+    <svg id="diagrama" role="img" aria-label=""></svg>
+    <figure><svg id="dibujo" viewBox="0 0 154 112" role="img"></svg><figcaption>El dibujo</figcaption></figure>
+  </section>
+
+  <section class="panel" id="leccion">
+    <div class="texto" aria-live="polite">
+      <p class="cuenta" id="cuenta"></p>
+      <h2 id="paso-titulo"></h2>
+      <div id="paso-texto"></div>
+      <ol id="clave" class="lineas" aria-label="Líneas de código de este paso"></ol>
+    </div>
+    <div class="avance">
+      <button id="anterior">Anterior</button>
+      <button id="siguiente" class="principal">Siguiente</button>
+    </div>
+    <ol id="pasos" aria-label="Pasos de la lección"></ol>
+  </section>
+
+  <section class="panel" id="practica" hidden>
+    <h2>Dibuja y deshaz</h2>
+    <p>Apila partes del dibujo y sácalas. Prueba también a pasarte de los límites.</p>
+    <div class="fichas" id="fichas"></div>
+    <div class="fichas"><button id="op-pop" class="principal">pop()</button><button id="op-peek">peek()</button><button id="op-reiniciar">Reiniciar</button></div>
+    <h3>Llamadas</h3>
+    <ol id="registro" aria-live="polite"></ol>
+  </section>
+
+  <section class="panel" id="preguntas" hidden></section>
+</main>
+
+<section class="codigo" aria-labelledby="codigo-titulo">
+  <div class="codigo-cabeza">
+    <h2 id="codigo-titulo">El código completo</h2>
+    <div role="group" aria-label="Lenguaje"><button id="ver-java" data-codigo="java">Java</button><button id="ver-pseudo" data-codigo="pseudo">Pseudocódigo</button></div>
+  </div>
+  <ol id="lineas" class="lineas" tabindex="0" aria-label="Código"></ol>
+</section>
+
+<footer>
+  <p>Código, textos y dibujos propios. Inspirado en <a href="https://byte-sized-algorithms.vercel.app/">Algo Lab</a>, de Dilum Sanjaya.</p>
+</footer>
+<script type="module" src="/src/principal.js"></script>
+</body>
+</html>
