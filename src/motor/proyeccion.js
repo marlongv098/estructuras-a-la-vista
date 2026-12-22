@@ -1,7 +1,7 @@
 // Proyección isométrica: convierte un punto (x, y, z) del mundo en un punto
 // de la pantalla. x avanza hacia abajo a la derecha, y hacia abajo a la
 // izquierda, z hacia arriba.
-const ANGULO = Math.PI / 6;
+const ANGULO = Math.atan(1 / 2); // dos pasos a la derecha por cada uno hacia abajo
 export const COS = Math.cos(ANGULO);
 export const SEN = Math.sin(ANGULO);
 

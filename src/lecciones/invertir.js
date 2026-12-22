@@ -14,6 +14,7 @@ export const invertir = {
   titulo: 'Invertir una lista enlazada',
   corto: 'Invertir una lista',
   escena: 'lista',
+  rotulo: 'LISTA SIMPLE',
   columnas: 3,
   java: 'ListaSimple',
   metodo: 'invertir',

@@ -31,6 +31,7 @@ export const propiedades = {
   titulo: 'Otras propiedades',
   corto: 'Otras propiedades',
   escena: 'lista',
+  rotulo: 'LISTA SIMPLE',
   columnas: 5,
   java: 'PropiedadesLista',
   pseudocodigo: [

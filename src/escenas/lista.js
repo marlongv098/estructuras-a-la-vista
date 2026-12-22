@@ -1,4 +1,5 @@
 import { caja, proyectar, sobreCaraIzquierda } from '../motor/proyeccion.js';
+import { losa, piso } from './piso.js';
 import { mezclar, reproducir, suave } from '../motor/animacion.js';
 
 const LARGO = 92;
@@ -10,6 +11,7 @@ const FILA = 158; // distancia entre filas, cuando hay más de una
 const CELDA = 20; // ancho de cada casilla de referencia
 const DURACION = 800;
 
+const PROPIOS = new Set(['cabeza', 'cola', 'ultimo']); // los guarda la lista; los demás son del método
 const NS = 'http://www.w3.org/2000/svg';
 const grupo = (clase, padre) => {
   const g = document.createElementNS(NS, 'g');
@@ -31,7 +33,8 @@ const punto = (p) => p.map((n) => n.toFixed(2)).join(' ');
  */
 export function crearEscenaLista(svg, medidas = {}) {
   let doble = false;
-  svg.innerHTML = '';
+  svg.innerHTML = piso();
+  const capaLosa = grupo('losa', svg);
   const capaNodos = grupo('bloques', svg);
   const capaFlechas = grupo('flechas', svg);
   const capaPunteros = grupo('punteros', svg);
@@ -50,10 +53,13 @@ export function crearEscenaLista(svg, medidas = {}) {
       doble = d;
       for (const mapa of [nodos, flechas, punteros]) { for (const e of mapa.values()) e.nodo.remove(); mapa.clear(); }
     }
-    const [izquierda, baja] = proyectar(0, (filas - 1) * FILA);
-    const [derecha, abajo] = proyectar((n - 1) * PASO + LARGO, 0);
-    const ancho = derecha + 46 + 154 - izquierda;
-    svg.setAttribute('viewBox', `${(izquierda - 100).toFixed(0)} -128 ${ancho.toFixed(0)} ${(abajo + baja + 128 + 100).toFixed(0)}`);
+    // La losa deja un carril delante de la única fila para los nodos sueltos.
+    const borde = { x0: -40, y0: -36, x1: (n - 1) * PASO + LARGO + 56, y1: (filas - 1) * FILA + FONDO + (filas > 1 ? 52 : 118) };
+    capaLosa.innerHTML = losa(borde, medidas.rotulo ?? '');
+    const izquierda = proyectar(borde.x0, borde.y1)[0] - 34;
+    const derecha = proyectar(borde.x1, borde.y0)[0] + 34;
+    const abajo = proyectar(borde.x1, borde.y1)[1] + 52;
+    svg.setAttribute('viewBox', `${izquierda.toFixed(0)} -128 ${(derecha - izquierda).toFixed(0)} ${(abajo + 128).toFixed(0)}`);
   }
 
   const lugar = ({ col, fila: f = 0, suelto }) => ({ x: col * PASO, y: f * FILA + (suelto ? CARRIL : 0), z: 0, f });
@@ -89,7 +95,8 @@ export function crearEscenaLista(svg, medidas = {}) {
     const nodo = grupo('bloque', capaNodos);
     const c = caja(LARGO, FONDO, ALTO);
     const celda = (x) => `<path class="celda" d="M${[[x, 0], [x + CELDA, 0], [x + CELDA, FONDO], [x, FONDO]].map(([a, b]) => punto(proyectar(a, b, ALTO))).join('L')}Z"/>`;
-    nodo.innerHTML = `<path class="cara arriba" d="${c.arriba}"/>${celda(LARGO - CELDA)}${doble ? celda(0) : ''}
+    const sombra = [[-4, 4], [LARGO, 4], [LARGO, FONDO + 12], [-4, FONDO + 12]].map(([a, b]) => punto(proyectar(a, b, 0))).join('L');
+    nodo.innerHTML = `<path class="sombra" d="M${sombra}Z"/><path class="cara arriba" d="${c.arriba}"/>${celda(LARGO - CELDA)}${doble ? celda(0) : ''}
       <path class="cara izquierda" d="${c.izquierda}"/><path class="cara derecha" d="${c.derecha}"/>
       <text text-anchor="middle" transform="${sobreCaraIzquierda(LARGO / 2, FONDO, ALTO / 2 - 6)}"></text>`;
     nodo.querySelector('text').textContent = texto ?? nombre;
@@ -97,13 +104,13 @@ export function crearEscenaLista(svg, medidas = {}) {
   }
   function crearFlecha(tipo) {
     const nodo = grupo(`flecha ${tipo}`, capaFlechas);
-    nodo.innerHTML = '<circle r="3.5"/><polyline/><path/><text text-anchor="middle">null</text>';
+    nodo.innerHTML = '<circle r="3.5"/><polyline/><path/><g class="nulo"><rect x="-23" y="-13" width="46" height="22" rx="6"/><text y="3" text-anchor="middle">null</text></g>';
     return nodo;
   }
   function crearPuntero(nombre) {
-    const nodo = grupo('puntero', capaPunteros);
+    const nodo = grupo(PROPIOS.has(nombre) ? 'puntero' : 'puntero auxiliar', capaPunteros);
     const ancho = nombre.length * 9.4 + 18;
-    nodo.innerHTML = `<line y1="-20" y2="0"/><rect x="${-ancho / 2}" y="-44" width="${ancho}" height="25" rx="3"/><text y="-26" text-anchor="middle"></text>`;
+    nodo.innerHTML = `<line y1="-20" y2="4"/><circle cy="4" r="4"/><rect x="${-ancho / 2}" y="-44" width="${ancho}" height="25" rx="7"/><text y="-26" text-anchor="middle"></text>`;
     nodo.querySelector('text').textContent = nombre;
     return nodo;
   }
@@ -125,8 +132,7 @@ export function crearEscenaLista(svg, medidas = {}) {
     punta.setAttribute('d', e.aNull ? 'M0 -8V8' : 'M1 0L-11 -6V6Z');
     punta.setAttribute('transform', `translate(${punto(b)}) rotate(${giro.toFixed(1)})`);
     texto.style.display = e.aNull ? '' : 'none';
-    texto.setAttribute('x', b[0] + (b[0] > a[0] ? 24 : -24));
-    texto.setAttribute('y', b[1] + (b[0] > a[0] ? 14 : -4));
+    texto.setAttribute('transform', `translate(${b[0] > a[0] ? b[0] + 29 : b[0] - 29} ${b[0] > a[0] ? b[1] + 10 : b[1] - 6})`);
     e.nodo.style.opacity = e.o;
   };
   const pintarPuntero = (e) => {
@@ -182,7 +188,7 @@ export function crearEscenaLista(svg, medidas = {}) {
       const nivel = a.nivel ?? apilados.get(pila) ?? 0;
       apilados.set(pila, nivel + 1);
       const [x, y] = proyectar(base.x + LARGO / 2, base.y + FONDO / 2, ALTO);
-      return [nombre, { v: [x, y - 4 - nivel * 27], nueva: typeof a !== 'string' }];
+      return [nombre, { v: [x, y - 4 - nivel * 27], nueva: typeof a !== 'string' || nivel > 0 }];
     }));
     llevar(punteros, metasPunteros, crearPuntero, pintarPuntero, ([x, y]) => [x, y - 24]);
 

@@ -1,4 +1,5 @@
 import { caja, proyectar, sobreCaraIzquierda } from '../motor/proyeccion.js';
+import { piso } from './piso.js';
 import { enRuta, reproducir } from '../motor/animacion.js';
 
 const LADO = 124;
@@ -36,12 +37,12 @@ export function crearEscenaPila(svg, { capacidad = 4 } = {}) {
   }).join('');
   const indices = Array.from({ length: capacidad }, (_, i) => {
     const y = proyectar(0, LADO, nivel(i) + ALTO / 2)[1];
-    return `<text class="indice" data-i="${i}" x="${izq - 14}" y="${y + 6}" text-anchor="end">[${i}]</text>`;
+    return `<text class="casilla" data-i="${i}" x="${izq - 14}" y="${y + 6}" text-anchor="end">[${i}]</text>`;
   }).join('');
   const [bx, by] = proyectar(BANDEJA.x, BANDEJA.y);
 
   svg.setAttribute('viewBox', `-252 ${-cima - 74} 648 ${cima + 74 + 208}`);
-  svg.innerHTML = `
+  svg.innerHTML = `${piso()}
     <g class="base" transform="${mover(-10, -10, -BASE)}">${dibujarCaja(LADO + 20, LADO + 20, BASE)}</g>
     <g class="base" transform="${mover(BANDEJA.x - 10, BANDEJA.y - 10, -BASE)}">${dibujarCaja(LADO + 20, LADO + 20, BASE)}</g>
     <text class="rotulo" x="${bx}" y="${by + LADO + 44}" text-anchor="middle">salió</text>
@@ -123,7 +124,7 @@ export function crearEscenaPila(svg, { capacidad = 4 } = {}) {
     for (const nombre of finales.keys()) capa.append(bloques.get(nombre).nodo);
 
     destino = { finales, z: nivel(Math.max(0, estado.elementos.length - 1)) };
-    svg.querySelectorAll('.indice').forEach((t) => t.classList.toggle('ocupado', Number(t.dataset.i) < estado.elementos.length));
+    svg.querySelectorAll('.casilla').forEach((t) => t.classList.toggle('ocupado', Number(t.dataset.i) < estado.elementos.length));
     for (const [nombre, b] of bloques) b.nodo.classList.toggle('activo', nombre === estado.activo);
     tope.classList.toggle('vacia', estado.elementos.length === 0);
     tope.querySelector('text').textContent = estado.elementos.length ? 'tope' : 'vacía';
@@ -146,11 +147,11 @@ export function crearEscenaPila(svg, { capacidad = 4 } = {}) {
     aviso.toggleAttribute('hidden', !texto);
     if (!texto) return;
     const ancho = texto.length * 10.8 + 36;
-    aviso.innerHTML = `<rect x="${-ancho / 2}" y="-20" width="${ancho}" height="36" rx="4"/><text y="4" text-anchor="middle"></text>`;
+    aviso.innerHTML = `<rect x="${-ancho / 2}" y="-20" width="${ancho}" height="36" rx="8"/><text y="4" text-anchor="middle"></text>`;
     aviso.querySelector('text').textContent = texto;
     aviso.setAttribute('transform', `translate(0 ${-cima - 34})`);
   }
 
   colocarTope(0);
-  return { mostrar, terminar };
+  return { mostrar, terminar, encuadrar() {} };
 }

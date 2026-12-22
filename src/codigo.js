@@ -39,16 +39,13 @@ export function buscarLineas(lineas, fragmento) {
 const escapar = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const PALABRAS = /("[^"]*"|“[^”]*”)|(@\w+)|\b(public|private|final|class|implements|int|void|boolean|new|return|throw|if|else|while|for|static|this|null|true|false|si|no|mientras|error|devolver|terminar|falso|verdadero|nada)\b/g;
 
-const colorear = (linea) => {
+export const colorear = (linea) => {
   let salida = '';
   let desde = 0;
   for (const m of linea.matchAll(PALABRAS)) {
     salida += escapar(linea.slice(desde, m.index));
-    salida += `<span class="${m[1] ? 'cad' : m[2] ? 'nota' : 'pal'}">${escapar(m[0])}</span>`;
+    salida += `<span class="${m[1] ? 'cad' : m[2] ? 'nota-codigo' : 'pal'}">${escapar(m[0])}</span>`;
     desde = m.index + m[0].length;
   }
   return salida + escapar(linea.slice(desde));
 };
-
-export const pintarCodigo = (lineas, marcada) => lineas
-  .map((l, i) => `<li${marcada(l, i) ? ' class="marcada"' : ''}><code>${colorear(l) || ' '}</code></li>`).join('');

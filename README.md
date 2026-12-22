@@ -1,6 +1,6 @@
 # Estructuras a la vista
 
-Libro interactivo de estructuras de datos en español, con diagramas que se mueven y código Java. Se lee en tres columnas: índice, ejemplo gráfico, y código con texto.
+Libro interactivo de estructuras de datos en español, con diagramas que se mueven y código Java. Hecho con React y Vite. Se lee en tres columnas: índice, ejemplo gráfico, y código con texto.
 
 | Capítulo | Secciones | Estado |
 | --- | --- | --- |
@@ -27,13 +27,17 @@ src/motor/       proyección isométrica, animación e intérprete de un Java m�
 src/libro.js     índice del libro
 src/escenas/     dibujan una estructura a partir de un estado
 src/lecciones/   textos, estados, líneas resaltadas y preguntas (solo datos)
+src/componentes/ la interfaz, en React; App.jsx la une
 src/practicas/   lo que ocurre en la práctica libre de cada lección; memoria.js crea los nodos
-src/ejercicios/  problemas de cada capítulo, su revisión y su panel
-src/principal.js une todo: pasos, práctica, ejercicios y dirección (#simples-3)
+src/ejercicios/  problemas de cada capítulo y su revisión
+src/App.jsx      une todo: pasos, práctica, ejercicios y dirección (#simples-3)
+src/datos.js     secciones, código Java, sesiones y avance guardado
 java/            código que se muestra en la lección, con sus pruebas JUnit
 ```
 
 La página lee los archivos `.java` directamente: el código que ve el estudiante es el mismo que se compila y se prueba.
+
+`npm run vista` genera una vista previa con un comparador de colores y órdenes de ventanas; el sitio usa lo que diga `DISENO` en `src/componentes/Comparador.jsx`.
 
 Para agregar una lección: escribir su clase Java con pruebas, su archivo en `src/lecciones/`, su práctica en `src/practicas/` y sumarla a los dos `index.js`. Los ejercicios se agregan en `src/ejercicios/`: cada uno indica su código y los casos que debe cumplir. `npm test` revisa que cada línea resaltada exista en el código y que los diagramas sean coherentes.
 

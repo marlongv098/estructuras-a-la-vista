@@ -15,6 +15,7 @@ export const listasCirculares = {
   titulo: 'Lista circular',
   corto: 'Lista circular',
   escena: 'lista',
+  rotulo: 'LISTA CIRCULAR',
   compania: 'mesa',
   columnas: 3,
   filas: 2,

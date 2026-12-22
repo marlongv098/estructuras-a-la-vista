@@ -13,6 +13,7 @@ export const listasSimples = {
   titulo: 'Listas simplemente enlazadas',
   corto: 'Listas simples',
   escena: 'lista',
+  rotulo: 'LISTA SIMPLE',
   columnas: 5,
   java: 'ListaSimple',
   pseudocodigo: [

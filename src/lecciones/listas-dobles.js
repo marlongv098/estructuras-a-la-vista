@@ -10,6 +10,7 @@ export const listasDobles = {
   titulo: 'Listas doblemente enlazadas',
   corto: 'Listas dobles',
   escena: 'lista',
+  rotulo: 'LISTA DOBLE',
   doble: true,
   columnas: 4,
   java: 'ListaDoble',
