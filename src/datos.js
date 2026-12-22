@@ -1,8 +1,8 @@
 import { lecciones } from './lecciones/index.js';
 import { libro } from './libro.js';
 import { practicas } from './practicas/index.js';
-import { ejercicios } from './ejercicios/capitulo-1.js';
-import { extraerMetodo, limpiarJava } from './codigo.js';
+import { ejercicios } from './ejercicios/index.js';
+import { extraerMetodo, unirClases } from './codigo.js';
 
 const fuentes = import.meta.glob('../java/src/main/java/estructuras/*.java', { query: '?raw', import: 'default', eager: true });
 
@@ -10,7 +10,7 @@ const fuentes = import.meta.glob('../java/src/main/java/estructuras/*.java', { q
 export const secciones = libro.flatMap((c, i) => c.secciones.map((s, k) => {
   const l = lecciones.find((x) => x.id === s.leccion);
   if (!l) return { ...s, numero: `${i + 1}.${k + 1}`, capitulo: i };
-  const lineas = limpiarJava(fuentes[`../java/src/main/java/estructuras/${l.java}.java`]).split('\n');
+  const lineas = unirClases([l.java].flat().map((n) => fuentes[`../java/src/main/java/estructuras/${n}.java`]));
   return {
     ...s,
     numero: `${i + 1}.${k + 1}`,

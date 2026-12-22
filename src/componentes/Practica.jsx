@@ -1,7 +1,7 @@
 /** Estado y código que corresponden a la última operación. */
 export function vistaPractica(leccion, p) {
   p.ultima ??= { estado: p.motor.estado(), codigo: [[], []] };
-  const { columnas, filas, compania } = p.motor;
+  const { columnas, filas, compania = leccion.compania } = p.motor;
   return { estado: p.ultima.estado, medidas: { columnas, filas, compania, doble: leccion.doble }, marcas: p.ultima.codigo ?? [[], []] };
 }
 
@@ -28,13 +28,16 @@ export function ControlesPractica({ practica: p, onCambio }) {
   };
   return (
     <div className="tira">
+      {motor.modos && <div className="fichas" role="group" aria-label="Tipo de tabla">
+        {motor.modos.map((m) => <button key={m} id={`modo-${m}`} onClick={() => { motor.cambiarModo(m); reiniciar(); }} aria-pressed={m === motor.modo}>{m}</button>)}
+      </div>}
       {motor.opciones.length > 0 && <div className="fichas" role="group" aria-label="Elemento">
         {motor.opciones.map((o) => <button key={o} id={`dato-${o}`} onClick={() => elegir(o)} aria-pressed={o === p.dato}>{o}</button>)}
       </div>}
       <div className="fichas">
         {motor.operaciones.map((o) => (
-          <button key={o.id} id={`op-${o.id}`} className="principal" onClick={() => operar(o)} disabled={(o.nuevo && motor.contiene(p.dato)) || motor.terminada?.()}>
-            {o.texto ?? `${o.id}(${o.conDato ? `"${p.dato}"` : ''})`}
+          <button key={o.id} id={`op-${o.id}`} className="principal" onClick={() => operar(o)} disabled={(o.nuevo && motor.contiene(p.dato)) || motor.terminada?.() || motor.puede?.(o.id) === false}>
+            {o.texto ?? `${o.id}(${o.conDato ? JSON.stringify(p.dato) : ''})`}
           </button>
         ))}
         <button id="op-reiniciar" onClick={reiniciar}>Reiniciar</button>
@@ -49,7 +52,7 @@ export function Registro({ practica: p }) {
       <div>
         <p className="cuenta">Práctica libre</p>
         <h2>{p.motor.titulo}</h2>
-        <p>{p.motor.intro}</p>
+        <p dangerouslySetInnerHTML={{ __html: p.motor.intro }} />
       </div>
       <h3>{p.motor.registro ?? 'Llamadas'}</h3>
       <ol className="registro" aria-live="polite">

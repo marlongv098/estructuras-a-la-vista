@@ -1,13 +1,13 @@
 import { useEffect, useRef } from 'react';
 import { aEstado, crearMemoria, probar } from '../practicas/memoria.js';
-import { armar, explicar, revisar, salidas } from '../ejercicios/revisar.js';
+import { armar, explicar, revisar, revisarPrediccion, salidas } from '../ejercicios/revisar.js';
 import { escritas } from '../datos.js';
 import { Linea } from './Codigo.jsx';
 
-const NOMBRES = { completar: 'Completa el código', error: 'Encuentra el error', ordenar: 'Ordena las líneas', salida: 'Predice el resultado' };
+const NOMBRES = { completar: 'Completa el código', error: 'Encuentra el error', ordenar: 'Ordena las líneas', salida: 'Predice el resultado', asignar: 'Predice', marcar: 'Predice' };
 const SIN_MARCAS = [[], []];
 
-const inicial = (p) => ({ valor: p.tipo === 'completar' ? p.huecos.map(() => null) : p.tipo === 'error' ? null : [], aviso: '', bien: false, estado: null });
+const inicial = (p) => ({ valor: p.tipo === 'completar' ? p.huecos.map(() => null) : p.tipo === 'asignar' ? p.items.map(() => null) : p.tipo === 'error' ? null : [], aviso: '', bien: false, estado: null });
 const respuestas = (seccion, s) => (s.respuestas ??= seccion.problemas.map(inicial));
 
 export function pasosEjercicios({ problemas, leccion }, s) {
@@ -24,16 +24,26 @@ export function vistaEjercicio(seccion, s) {
   const p = problemas[s.cual];
   if (!p) return { estado: leccion.pasos[0].estado, medidas: { ...leccion, ...leccion.pasos[0].medidas }, marcas: SIN_MARCAS };
   const r = respuestas(seccion, s)[s.cual];
-  r.estado ??= p.tipo === 'salida' ? aEstado(crearMemoria({ forma: p.forma, lista: p.lista }))
+  r.estado ??= p.dibujo ? dibujoInicial(p, r) : !p.casos && p.tipo !== 'salida' ? leccion.pasos.at(-1).estado : p.tipo === 'salida' ? aEstado(crearMemoria({ forma: p.forma, lista: p.lista }))
     : p.tipo === 'error' ? probar(p.codigo, p.casos[0]).estado // desde el principio se ve el daño que causa
       : aEstado(crearMemoria(p.casos[0]));
-  return { estado: r.estado, medidas: p, marcas: SIN_MARCAS };
+  return { estado: r.estado, medidas: { compania: leccion.compania, ...p }, marcas: SIN_MARCAS };
+}
+
+/** Los ejercicios sobre tablas dibujan lo que se predijo o lo que dejó el código. */
+function dibujoInicial(p, r) {
+  if (!p.banco) return p.dibujo(r.valor, false);
+  return p.tipo === 'error' ? p.dibujo(revisar(p, null)) : p.dibujo();
 }
 
 function comprobar(p, r) {
+  if (p.items) {
+    const v = revisarPrediccion(p, r.valor);
+    return { ...v, estado: p.dibujo?.(r.valor, v.bien) ?? null };
+  }
   if (p.tipo !== 'salida') {
     const v = revisar(p, r.valor);
-    return { bien: v.bien, estado: v.estado, aviso: v.bien ? `Correcto. ${p.exito}` : explicar(v) };
+    return { bien: v.bien, estado: p.dibujo ? p.dibujo(v) : v.estado, aviso: v.bien ? `Correcto. ${p.exito}` : explicar(v) };
   }
   const orden = salidas(p.lista, p.salto);
   const mal = orden.findIndex((n, i) => n !== r.valor[i]);
@@ -47,7 +57,7 @@ function Completar({ p, r, cambiar }) {
   return (
     <ol className="lineas problema">
       {p.codigo.map((l, k) => (
-        <li key={k}>{l.split(/⟦(\d)⟧/).map((t, i) => (i % 2 === 0
+        <li key={k} className={l.indexOf('⟦') > 38 ? 'partida' : undefined}>{l.split(/⟦(\d)⟧/).map((t, i) => (i % 2 === 0
           ? t && <Linea key={i} texto={t} />
           : <select key={i} id={`hueco-${t}`} aria-label={`Espacio ${Number(t) + 1}`} disabled={r.bien} value={r.valor[t] ?? ''}
               onChange={(e) => cambiar(r.valor.map((v, j) => (j === Number(t) ? (e.target.value === '' ? null : Number(e.target.value)) : v)))}>
@@ -98,8 +108,29 @@ function PredecirSalida({ p, r, cambiar }) {
     </>
   );
 }
-const TIPOS = { completar: Completar, ordenar: Ordenar, error: HallarError, salida: PredecirSalida };
-const completa = (p, r) => (p.tipo === 'completar' ? r.valor.every((v) => v !== null) : r.valor?.length === (p.lineas?.length ?? p.lista?.length - 1));
+function Asignar({ p, r, cambiar }) {
+  return (
+    <ul className={`asignar${p.opciones.length < 4 ? ' larga' : ''}`}>
+      {p.items.map((x, i) => (
+        <li key={x.texto} className={r.mal === i ? 'mal' : undefined}>
+          <span id={`item-${i}`}>{x.texto}</span>
+          <div role="group" aria-labelledby={`item-${i}`}>
+            {p.opciones.map((o, j) => <button key={o} id={`asigna-${i}-${j}`} disabled={r.bien} aria-pressed={r.valor[i] === j} onClick={() => cambiar(r.valor.map((v, k) => (k === i ? j : v)))}>{o}</button>)}
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+function Marcar({ p, r, cambiar }) {
+  return (
+    <div className="fichas" role="group" aria-label="Códigos">
+      {p.items.map((x, i) => <button key={x.texto} id={`marca-${i}`} disabled={r.bien} aria-pressed={r.valor.includes(i)} onClick={() => cambiar(r.valor.includes(i) ? r.valor.filter((k) => k !== i) : [...r.valor, i])}>{x.texto}</button>)}
+    </div>
+  );
+}
+const TIPOS = { completar: Completar, ordenar: Ordenar, error: HallarError, salida: PredecirSalida, asignar: Asignar, marcar: Marcar };
+const completa = (p, r) => (p.tipo === 'marcar' ? r.valor.length > 0 : p.tipo === 'asignar' ? r.valor.every((v) => v !== null) : p.tipo === 'completar' ? r.valor.every((v) => v !== null) : r.valor?.length === (p.lineas?.length ?? p.lista?.length - 1));
 
 export function Ejercicio({ seccion, sesion, onCambio }) {
   const p = seccion.problemas[sesion.cual];
@@ -116,7 +147,7 @@ export function Ejercicio({ seccion, sesion, onCambio }) {
   if (!p) return <Preguntas seccion={seccion} dadas={sesion.preguntas} onCambio={onCambio} />;
 
   const poner = (cambios, enfocar) => { Object.assign(r, cambios); foco.current = enfocar ?? null; onCambio(); };
-  const cambiar = (valor, enfocar) => poner({ valor, aviso: '', estado: null }, enfocar);
+  const cambiar = (valor, enfocar) => poner({ valor, aviso: '', mal: null, estado: null }, enfocar);
   const ejecutar = () => { const v = comprobar(p, r); poner(v, v.bien ? '#seguir' : null); };
   const tocar = (i) => {
     if (i !== p.linea) return poner({ valor: i, aviso: `Esa línea está bien. ${p.pista}` });
@@ -133,7 +164,7 @@ export function Ejercicio({ seccion, sesion, onCambio }) {
       <Tipo p={p} r={r} cambiar={cambiar} tocar={tocar} />
       <div className="botones">
         <button id="reiniciar" onClick={() => poner(inicial(p))}>{r.bien ? 'Repetir' : 'Reiniciar'}</button>
-        {!r.bien && p.tipo !== 'error' && <button id="ejecutar" className="principal" disabled={!completa(p, r)} onClick={ejecutar}>{p.tipo === 'salida' ? 'Comprobar' : 'Ejecutar'}</button>}
+        {!r.bien && p.tipo !== 'error' && <button id="ejecutar" className="principal" disabled={!completa(p, r)} onClick={ejecutar}>{p.tipo === 'salida' || p.items ? 'Comprobar' : 'Ejecutar'}</button>}
         {r.bien && <button id="seguir" className="principal" onClick={() => { sesion.cual += 1; onCambio(); }}>{ultimo ? 'Ir a las preguntas' : 'Siguiente ejercicio'}</button>}
       </div>
       <p role="status" className={`veredicto ${r.bien ? 'bien' : 'mal'}`}>{r.aviso}</p>

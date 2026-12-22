@@ -1,13 +1,13 @@
-// Intérprete de un subconjunto pequeño de Java: el que usan los métodos sobre
-// nodos de este libro (asignaciones, if, while, return). Permite ejecutar línea
+// Intérprete de un subconjunto pequeño de Java: el que usan los métodos de este
+// libro (asignaciones, arreglos, if, while, for, return, llamadas). Permite ejecutar línea
 // por línea el código que se muestra y también el que arma el estudiante.
 //
 // Se espera una instrucción por línea y llaves siempre, como en java/.
 
 const LIMITE = 400;
-const TOKEN = /\s*(?:(\d+)|"([^"]*)"|([\p{L}_][\p{L}\w]*)|(&&|\|\||[=!<>]=|<>|[-+!<>().,]))/uy;
+const TOKEN = /\s*(?:(\d+(?:\.\d+)?)|"([^"]*)"|([\p{L}_][\p{L}\w]*)|(&&|\|\||[=!<>]=|<>|[-+*%!<>().,[\]]))/uy;
 
-/** Error que tendría el programa en Java. `tipo` es «compila», «nulo» o «infinito». */
+/** Error que tendría el programa en Java. `tipo` es «compila», «nulo», «limites» o «infinito». */
 export class FalloJava extends Error {
   constructor(tipo, mensaje) { super(mensaje); this.tipo = tipo; }
 }
@@ -27,12 +27,21 @@ function separar(texto) {
 }
 
 const CONSTANTES = { null: null, true: true, false: false };
+/** Como en Java, comparar un Integer null con un número falla. */
+function igual(a, b, x, y) {
+  const [v, w] = [a(), b()];
+  for (const [uno, otro, lado] of [[v, w, x], [w, v, y]]) {
+    if (uno === null && typeof otro === 'number' && lado.texto !== 'null') throw new FalloJava('nulo', `${lado.texto} es null y se compara con un número`);
+  }
+  return v === w;
+}
 const BINARIOS = [
   [['||', (a, b) => a() || b()]],
   [['&&', (a, b) => a() && b()]],
-  [['==', (a, b) => a() === b()], ['!=', (a, b) => a() !== b()]],
+  [['==', igual], ['!=', (a, b, x, y) => !igual(a, b, x, y)]],
   [['<=', (a, b) => a() <= b()], ['>=', (a, b) => a() >= b()], ['<', (a, b) => a() < b()], ['>', (a, b) => a() > b()]],
   [['+', (a, b) => a() + b()], ['-', (a, b) => a() - b()]],
+  [['*', (a, b) => a() * b()], ['%', (a, b) => (a() % b()) + 0]], // + 0 evita el -0 de JavaScript
 ];
 
 /** Convierte una expresión en una función del entorno. */
@@ -49,11 +58,16 @@ function expresion(texto) {
       i += 1;
       const a = izq;
       const b = binario(nivel + 1);
-      izq = { leer: (e) => op[1](() => a.leer(e), () => b.leer(e)), texto: '' };
+      izq = { leer: (e) => op[1](() => a.leer(e), () => b.leer(e), a, b), texto: '' };
     }
     return izq;
   }
   function unario() {
+    if (es('-')) {
+      i += 1;
+      const a = unario();
+      return { leer: (e) => -a.leer(e), texto: `-${a.texto}` };
+    }
     if (!es('!')) return postfijo();
     i += 1;
     const a = unario();
@@ -61,8 +75,15 @@ function expresion(texto) {
   }
   function postfijo() {
     let a = primario();
-    while (es('.')) {
+    while (es('.') || es('[')) {
       const base = a;
+      if (es('[')) {
+        i += 1;
+        const k = binario(0);
+        pedir(']');
+        a = { leer: (e) => { const t = base.leer(e); return t[dentroDe(t, k.leer(e))]; }, texto: `${base.texto}[${k.texto}]` };
+        continue;
+      }
       const campo = f[i + 1].t;
       i += 2;
       const seguro = (e) => {
@@ -72,8 +93,7 @@ function expresion(texto) {
       };
       if (es('(')) {
         const args = argumentos();
-        if (campo !== 'equals') throw new Error(`Método desconocido: ${campo}`);
-        a = { leer: (e) => seguro(e) === args[0].leer(e), texto: '' };
+        a = { leer: (e) => llamarEn(seguro(e), campo, args.map((x) => x.leer(e))), texto: '' };
       } else {
         a = { leer: (e) => seguro(e)[campo], texto: `${base.texto}.${campo}` };
       }
@@ -95,14 +115,29 @@ function expresion(texto) {
     if ('valor' in x) return { leer: () => x.valor, texto: String(x.valor) };
     if (x.t === 'new') {
       i += 1; // Nodo
-      pedir('<>');
-      const [dato] = argumentos();
-      return { leer: (e) => e.crear(dato.leer(e)), texto: 'nuevo nodo' };
+      if (es('[')) {
+        i += 1;
+        const n = binario(0);
+        pedir(']');
+        return { leer: (e) => Array(n.leer(e)).fill(null), texto: 'tabla nueva' };
+      }
+      if (es('<>')) i += 1;
+      const datos = argumentos();
+      return { leer: (e) => e.crear(...datos.map((d) => d.leer(e))), texto: 'nuevo nodo' };
     }
     if (x.t === 'Objects') {
       i += 2; // .equals
       const [a, b] = argumentos();
       return { leer: (e) => a.leer(e) === b.leer(e), texto: '' };
+    }
+    if (x.t === 'Math') {
+      i += 2; // .floorMod
+      const [a, b] = argumentos();
+      return { leer: (e) => { const n = b.leer(e); return ((a.leer(e) % n) + n) % n; }, texto: '' };
+    }
+    if (x.nombre && es('(')) {
+      const args = argumentos();
+      return { leer: (e) => e.llamar(x.t, args.map((a) => a.leer(e))), texto: '' };
     }
     if (x.t in CONSTANTES) return { leer: () => CONSTANTES[x.t], texto: x.t };
     if (!x.nombre) throw new Error(`No se esperaba ${x.t} en «${texto}»`);
@@ -114,10 +149,36 @@ function expresion(texto) {
   return r;
 }
 
+/** Posición ya revisada de un arreglo. */
+function dentroDe(arreglo, k) {
+  if (!Number.isInteger(k) || k < 0 || k >= arreglo.length) throw new FalloJava('limites', `se pide la casilla ${k} y van de 0 a ${arreglo.length - 1}`);
+  return k;
+}
+
+function llamarEn(objeto, metodo, args) {
+  if (metodo === 'equals') return objeto === args[0];
+  if (metodo === 'hashCode' && Number.isInteger(objeto)) return objeto;
+  if (typeof objeto[metodo] !== 'function') throw new Error(`Método desconocido: ${metodo}`);
+  return objeto[metodo](...args);
+}
+
 function ambito(e, nombre) {
   if (nombre in e.locales) return e.locales;
   if (nombre in e.campos) return e.campos;
   throw new FalloJava('compila', `${nombre} se usa antes de declararse`);
+}
+
+const ASIGNA = /^(?:((?:Nodo(?:<[^>]*>)?|int|boolean|Integer|T|K|V)(?:\[\])?) )?([\p{L}\w.]+)(?:\[([^\]]+)\])? = (.*);$/u;
+
+function asignacion(l, linea) {
+  const m = l.match(ASIGNA);
+  if (!m) return null;
+  const [, tipo, lugar, casilla, valor] = m;
+  const paso = { tipo: 'asigna', linea, declara: Boolean(tipo), lugar, valor: expresion(valor) };
+  if (casilla) return { ...paso, arreglo: expresion(lugar), casilla: expresion(casilla) };
+  const partes = lugar.split('.');
+  const campo = partes.pop();
+  return { ...paso, campo, destino: partes.length ? expresion(partes.join('.')) : null };
 }
 
 /** Lee instrucciones hasta la llave que cierra. Devuelve [instrucciones, línea siguiente]. */
@@ -132,6 +193,14 @@ function bloque(lineas, i) {
       const [cuerpo, fin] = bloque(lineas, i + 1);
       salida.push({ tipo: 'while', linea: i, cond: expresion(m[1]), cuerpo });
       i = fin + 1;
+    } else if ((m = l.match(/^for \((.+)\) \{$/))) {
+      const [cuerpo, fin] = bloque(lineas, i + 1);
+      const [inicio, cond, avance] = m[1].split('; ');
+      const cada = m[1].match(/^\w+ (\w+) : (.*)$/);
+      salida.push(cada
+        ? { tipo: 'cada', linea: i, nombre: cada[1], datos: expresion(cada[2]), cuerpo }
+        : { tipo: 'for', linea: i, inicio: asignacion(`${inicio};`, i), cond: expresion(cond), nombre: avance.replace('++', ''), cuerpo });
+      i = fin + 1;
     } else if ((m = l.match(/^if \((.*)\) \{$/))) {
       const [cuerpo, fin] = bloque(lineas, i + 1);
       const paso = { tipo: 'if', linea: i, cond: expresion(m[1]), cuerpo, sino: [] };
@@ -145,18 +214,20 @@ function bloque(lineas, i) {
     } else {
       if ((m = l.match(/^return ?(.*);$/))) salida.push({ tipo: 'return', linea: i, valor: m[1] ? expresion(m[1]) : null });
       else if ((m = l.match(/^(\w+)(\+\+|--);$/))) salida.push({ tipo: 'cuenta', linea: i, nombre: m[1], suma: m[2] === '++' ? 1 : -1 });
-      else if ((m = l.match(/^(?:(Nodo<\w+>|int|boolean|T) )?([\p{L}\w.]+) = (.*);$/u))) {
-        const partes = m[2].split('.');
-        const campo = partes.pop();
-        salida.push({ tipo: 'asigna', linea: i, declara: Boolean(m[1]), destino: partes.length ? expresion(partes.join('.')) : null, campo, lugar: m[2], valor: expresion(m[3]) });
-      } else throw new Error(`Línea no admitida: ${l}`);
+      else if ((m = asignacion(l, i))) salida.push(m);
+      else if ((m = l.match(/^(\w+)\(\);$/))) salida.push({ tipo: 'metodo', linea: i, nombre: m[1] });
+      else if (/^\w+\.\w+\(.*\);$/.test(l)) salida.push({ tipo: 'llamada', linea: i, llamada: expresion(l.slice(0, -1)) });
+      else throw new Error(`Línea no admitida: ${l}`);
       i += 1;
     }
   }
   return [salida, i];
 }
 
-const decir = (v) => (v !== null && typeof v === 'object' ? v.nombre : String(v));
+function decir(v) {
+  if (Array.isArray(v)) return `tabla de ${v.length}`;
+  return v !== null && typeof v === 'object' ? v.nombre : String(v);
+}
 
 function* correr(pasos, e, dentro = false) {
   const propias = [];
@@ -171,6 +242,32 @@ function* correr(pasos, e, dentro = false) {
           const r = yield* correr(p.cuerpo, e, true);
           if (r) return r;
         }
+      } else if (p.tipo === 'for') {
+        e.locales[p.nombre] = p.inicio.valor.leer(e);
+        for (; ; e.locales[p.nombre] += 1) {
+          contar(e);
+          const si = p.cond.leer(e);
+          yield { linea: p.linea, texto: si ? `${p.nombre} = ${e.locales[p.nombre]}: entra al ciclo` : 'Sale del ciclo' };
+          if (!si) break;
+          const r = yield* correr(p.cuerpo, e, true);
+          if (r) return r;
+        }
+        delete e.locales[p.nombre];
+      } else if (p.tipo === 'cada') {
+        for (const dato of p.datos.leer(e)) {
+          contar(e);
+          e.locales[p.nombre] = dato;
+          yield { linea: p.linea, texto: `${p.nombre} = ${decir(dato)}` };
+          const r = yield* correr(p.cuerpo, e, true);
+          if (r) return r;
+        }
+        delete e.locales[p.nombre];
+      } else if (p.tipo === 'metodo') {
+        yield { linea: p.linea, texto: `Llama a ${p.nombre}()` };
+        yield* e.entrar(p.nombre, []);
+      } else if (p.tipo === 'llamada') {
+        p.llamada.leer(e);
+        yield { linea: p.linea, texto: 'Llamada' };
       } else if (p.tipo === 'if') {
         contar(e);
         const si = p.cond.leer(e);
@@ -187,7 +284,13 @@ function* correr(pasos, e, dentro = false) {
         yield { linea: p.linea, texto: `${p.nombre} = ${donde[p.nombre]}` };
       } else {
         const valor = p.valor.leer(e);
-        if (p.destino) {
+        let { lugar } = p;
+        if (p.arreglo) {
+          const arreglo = p.arreglo.leer(e);
+          const k = dentroDe(arreglo, p.casilla.leer(e));
+          arreglo[k] = valor;
+          lugar = `${lugar}[${k}]`;
+        } else if (p.destino) {
           const nodo = p.destino.leer(e);
           if (!nodo) throw new FalloJava('nulo', `${p.destino.texto} es null y se le pide .${p.campo}`);
           nodo[p.campo] = valor;
@@ -195,7 +298,7 @@ function* correr(pasos, e, dentro = false) {
           e.locales[p.campo] = valor;
           propias.push(p.campo);
         } else ambito(e, p.campo)[p.campo] = valor;
-        yield { linea: p.linea, texto: `${p.lugar} = ${decir(valor)}` };
+        yield { linea: p.linea, texto: `${lugar} = ${decir(valor)}` };
       }
     }
     return null;
@@ -211,11 +314,13 @@ function contar(e) {
 
 /**
  * Prepara un método, con o sin encabezado, para ejecutarlo sobre un entorno
- * { campos, locales, crear(dato) }. Devuelve un generador que entrega
+ * { campos, locales, crear(dato) }. Si el método llama a otros de su clase, el
+ * entorno trae llamar(nombre, args), que da el resultado, y entrar(nombre, args),
+ * que entrega sus pasos. Devuelve un generador que entrega
  * { linea, texto } después de cada línea.
  */
 export function ejecutar(lineas, entorno) {
-  const conCabeza = /^\s*public .*\{$/.test(lineas[0]);
+  const conCabeza = /^\s*(public|private) .*\{$/.test(lineas[0]);
   const cuerpo = conCabeza ? ['', ...lineas.slice(1)] : lineas;
   const [pasos] = bloque(cuerpo, 0);
   return correr(pasos, entorno);

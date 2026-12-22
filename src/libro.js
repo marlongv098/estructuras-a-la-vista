@@ -8,10 +8,10 @@ export const libro = [
     { titulo: 'Otras propiedades', leccion: 'propiedades' },
   ] },
   { titulo: 'Hashing', secciones: [
-    { titulo: 'Tabla hash' },
-    { titulo: 'Manejo de colisiones' },
-    { titulo: 'Redimensionar y rehashear' },
-    { titulo: 'Conjuntos y mapas' },
+    { titulo: 'Tabla hash', leccion: 'tabla' },
+    { titulo: 'Manejo de colisiones', leccion: 'colisiones' },
+    { titulo: 'Redimensionar y rehashear', leccion: 'redimensionar' },
+    { titulo: 'Conjuntos y mapas', leccion: 'mapas' },
   ] },
   { titulo: 'Pilas y colas', secciones: [
     { titulo: 'Pilas', leccion: 'pilas' },

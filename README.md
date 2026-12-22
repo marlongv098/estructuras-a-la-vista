@@ -5,10 +5,10 @@ Libro interactivo de estructuras de datos en español, con diagramas que se muev
 | Capítulo | Secciones | Estado |
 | --- | --- | --- |
 | 1. Lista enlazada | Simple, doble, circular, invertir una lista, otras propiedades | Escrito |
-| 2. Hashing | Tabla hash, colisiones, redimensionar y rehashear, conjuntos y mapas | Pendiente |
+| 2. Hashing | Tabla hash, colisiones, redimensionar y rehashear, conjuntos y mapas | Escrito |
 | 3. Pilas y colas | Pilas, colas | Pilas, en versión piloto |
 
-Cada sección del capítulo 1 trae pasos, práctica libre, dos ejercicios y tres preguntas. Casi todos los ejercicios ejecutan el código que arma el estudiante y muestran en el diagrama lo que produjo.
+Cada sección de los capítulos 1 y 2 trae pasos, práctica libre, dos ejercicios y tres preguntas. Casi todos los ejercicios ejecutan el código que arma el estudiante y muestran en el diagrama lo que produjo.
 
 ## Uso
 
@@ -28,7 +28,7 @@ src/libro.js     índice del libro
 src/escenas/     dibujan una estructura a partir de un estado
 src/lecciones/   textos, estados, líneas resaltadas y preguntas (solo datos)
 src/componentes/ la interfaz, en React; App.jsx la une
-src/practicas/   lo que ocurre en la práctica libre de cada lección; memoria.js crea los nodos
+src/practicas/   lo que ocurre en la práctica libre de cada lección; memoria.js y memoria-tabla.js ejecutan el código
 src/ejercicios/  problemas de cada capítulo y su revisión
 src/App.jsx      une todo: pasos, práctica, ejercicios y dirección (#simples-3)
 src/datos.js     secciones, código Java, sesiones y avance guardado

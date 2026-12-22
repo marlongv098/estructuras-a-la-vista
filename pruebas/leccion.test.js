@@ -3,19 +3,19 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { lecciones } from '../src/lecciones/index.js';
 import { practicas } from '../src/practicas/index.js';
-import { buscarLineas, extraerMetodo, limpiarJava } from '../src/codigo.js';
+import { buscarLineas, extraerMetodo, unirClases } from '../src/codigo.js';
 import { PARTES } from '../src/escenas/dibujo.js';
 import { FICHAS, PARADAS } from '../src/escenas/mapa.js';
-import { ejercicios } from '../src/ejercicios/capitulo-1.js';
-import { armar, explicar, revisar, salidas } from '../src/ejercicios/revisar.js';
+import { ejercicios } from '../src/ejercicios/index.js';
+import { armar, explicar, revisar, revisarPrediccion, salidas } from '../src/ejercicios/revisar.js';
 import { probar } from '../src/practicas/memoria.js';
+import { camposTabla, crearObjeto, juzgarTabla } from '../src/practicas/memoria-tabla.js';
 import { recorrer } from '../src/escenas/lista.js';
 import { proyectar } from '../src/motor/proyeccion.js';
 import { enRuta } from '../src/motor/animacion.js';
 
 function codigoDe(l) {
-  const ruta = new URL(`../java/src/main/java/estructuras/${l.java}.java`, import.meta.url);
-  const lineas = limpiarJava(readFileSync(ruta, 'utf8')).split('\n');
+  const lineas = unirClases([l.java].flat().map((n) => readFileSync(new URL(`../java/src/main/java/estructuras/${n}.java`, import.meta.url), 'utf8')));
   return l.metodo ? extraerMetodo(lineas, l.metodo) : lineas;
 }
 
@@ -24,7 +24,21 @@ function revisarCodigo(l, java, [codigo, pseudo], donde) {
   for (const n of pseudo) assert.ok(l.pseudocodigo[n - 1]?.trim(), `${l.id}, ${donde}: línea ${n}`);
 }
 
+function revisarTabla(estado, donde) {
+  const ids = [...estado.tablas.flatMap((t) => t.casillas.flat()), estado.fuera].filter(Boolean).map((x) => x.id ?? x.clave);
+  assert.equal(new Set(ids).size, ids.length, `${donde}: bloque repetido`);
+  for (const t of estado.tablas) {
+    const n = t.casillas.length;
+    for (const c of t.casillas) assert.ok(c.length <= (t.largo || 1), `${donde}: no cabe la cadena`);
+    // En una tabla con cadenas, cada código está en la casilla de su residuo.
+    if (t.largo) t.casillas.forEach((c, i) => c.filter(Boolean).forEach((x) => assert.equal(x.clave % n, i, `${donde}: ${x.clave}`)));
+  }
+  for (const [t, i] of [...(estado.mira ?? []), ...(estado.cuenta ? [estado.cuenta.en] : []), ...(estado.fuera ? [estado.fuera.en] : [])]) assert.ok(estado.tablas[t].casillas[i], donde);
+  for (const id of [estado.activo, ...Object.values(estado.punteros ?? {})]) if (id !== undefined) assert.ok(ids.includes(id), `${donde}: ${id}`);
+}
+
 function revisarEstado(l, estado, donde) {
+  if (l.escena === 'tabla') { revisarTabla(estado, donde); return; }
   if (l.escena === 'pila') {
     const todos = [...estado.elementos, estado.fuera].filter(Boolean);
     assert.ok(estado.elementos.length <= l.capacidad, donde);
@@ -65,7 +79,7 @@ for (const l of lecciones) {
       if (p.terminada?.()) p.reiniciar();
       const op = p.operaciones[azar(p.operaciones.length)];
       const dato = op.conDato ? p.opciones[azar(p.opciones.length)] : undefined;
-      if (op.nuevo && p.contiene(dato)) continue;
+      if ((op.nuevo && p.contiene(dato)) || p.puede?.(op.id) === false) continue;
       const r = p.ejecutar(op.id, dato);
       revisarCodigo(l, java, r.codigo, r.texto);
       revisarEstado(l, r.estado, r.texto);
@@ -148,7 +162,20 @@ const combinar = (listas) => listas.reduce((r, l) => r.flatMap((a) => l.map((x) 
 const permutar = (xs) => (xs.length < 2 ? [xs] : xs.flatMap((x, i) => permutar([...xs.slice(0, i), ...xs.slice(i + 1)]).map((r) => [x, ...r])));
 for (const [id, lista] of Object.entries(ejercicios)) {
   assert.ok(lecciones.some((l) => l.id === id), id);
-  for (const p of lista.filter((x) => x.tipo !== 'salida')) {
+  for (const p of lista.filter((x) => x.items)) {
+    test(`${id}: «${p.titulo}» acepta la predicción correcta y explica las demás`, () => {
+      const buena = p.tipo === 'marcar' ? p.items.flatMap((x, i) => (x.va ? [i] : [])) : p.items.map((x) => x.correcta);
+      assert.equal(revisarPrediccion(p, buena).bien, true);
+      if (p.dibujo) revisarTabla(p.dibujo(buena, true), p.titulo);
+      p.items.forEach((x, i) => {
+        const mala = p.tipo === 'marcar' ? (buena.includes(i) ? buena.filter((k) => k !== i) : [...buena, i]) : buena.map((v, k) => (k === i ? (v + 1) % p.opciones.length : v));
+        const v = revisarPrediccion(p, mala);
+        assert.equal(v.bien, false);
+        assert.match(v.aviso, /\.$/);
+      });
+    });
+  }
+  for (const p of lista.filter((x) => x.casos)) {
     test(`${id}: «${p.titulo}» acepta la solución y explica cada intento equivocado`, () => {
       const solucion = p.tipo === 'error' ? p.linea : p.solucion;
       assert.equal(revisar(p, solucion).bien, true);
@@ -171,4 +198,40 @@ for (const [id, lista] of Object.entries(ejercicios)) {
 }
 test('sale uno de cada tres', () => {
   assert.deepEqual(salidas(['Rojo', 'Azul', 'Verde', 'Ámbar', 'Lila'], 3), ['Verde', 'Rojo', 'Lila', 'Azul']);
+});
+
+/* Tablas hash: las clases de Java, ejecutadas por el intérprete, contra un Set */
+for (const [clase, capacidad] of [['TablaEncadenada', 7], ['TablaSondeo', 31], ['TablaCreciente', 7]]) {
+  test(`${clase}: se comporta como un conjunto con operaciones al azar`, () => {
+    const t = crearObjeto(codigoDe({ java: clase }), clase, camposTabla(capacidad));
+    const esperado = new Set();
+    let semilla = 11;
+    const azar = (n) => { semilla = (semilla * 1103515245 + 12345) % 2147483648; return Math.floor(semilla / 65536) % n; };
+    for (let k = 0; k < 600; k++) {
+      const c = azar(30);
+      if (clase !== 'TablaCreciente' && azar(2)) assert.equal(t.llamar('quitar', [c]), esperado.delete(c));
+      else { assert.equal(t.llamar('agregar', [c]), !esperado.has(c)); esperado.add(c); }
+      assert.equal(t.llamar('size', []), esperado.size);
+      const x = azar(30);
+      assert.equal(t.llamar('contiene', [x]), esperado.has(x));
+    }
+  });
+}
+test('redimensionar: la lección muestra lo mismo que ejecuta el código', () => {
+  const p = practicas.redimensionar(codigoDe({ java: 'TablaCreciente' }));
+  const claves = (e) => e.tablas.map((t) => t.casillas.map((c) => c.map((x) => x?.clave ?? null)));
+  const pasos = lecciones.find((l) => l.id === 'redimensionar').pasos.map((x) => claves(x.estado));
+  assert.deepEqual(claves(p.estado()), pasos[0]);
+  assert.deepEqual(claves(p.ejecutar('agregar', 53).estado), pasos[2]);
+  assert.deepEqual(claves(p.ejecutar('mover').estado), pasos[4]);
+  p.ejecutar('mover');
+  assert.deepEqual(claves(p.ejecutar('mover').estado), pasos[5]);
+  p.ejecutar('mover');
+  assert.deepEqual(claves(p.ejecutar('mover').estado), pasos[6]);
+  assert.deepEqual(claves(p.ejecutar('mover').estado), pasos[7]);
+});
+test('el intérprete reconoce los fallos con arreglos', () => {
+  const fallo = (lineas) => juzgarTabla(lineas, [{ args: { c: 15 } }]).fallo?.tipo;
+  assert.equal(fallo(['casillas[-1] = c;']), 'limites');
+  assert.equal(fallo(['boolean x = casillas[0] == c;']), 'nulo');
 });

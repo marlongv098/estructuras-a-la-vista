@@ -1,4 +1,5 @@
 import { juzgar } from '../practicas/memoria.js';
+import { juzgarTabla } from '../practicas/memoria-tabla.js';
 
 /** Código que resulta de las decisiones del estudiante (o de la solución). */
 export function armar(p, r) {
@@ -28,6 +29,7 @@ const listar = (datos) => (datos.length ? datos.join(', ') : 'vacía');
 /** Explica con hechos qué pasó al ejecutar: no solo si está bien. */
 export function explicar(r) {
   const { caso } = r;
+  if (!caso.lista) return explicarTabla(r);
   const args = Object.entries(caso.args ?? {}).filter(([k]) => k !== 'dato').map(([k, v]) => ` y ${k} = ${v}`).join('');
   const con = caso.lista.length ? `Con la lista ${listar(caso.lista)}${args}` : 'Con la lista vacía';
   if (r.fallo?.tipo === 'infinito') return `${con}, el ciclo no termina nunca.`;
@@ -38,4 +40,31 @@ export function explicar(r) {
   return `${con}, devuelve ${r.devuelve ?? 'null'}. Debería devolver ${caso.devuelve}.`;
 }
 
-export const revisar = (p, r) => juzgar(armar(p, r), p.casos);
+const describirCasillas = (queda, caso) => {
+  const partes = Object.entries(queda).map(([k, v]) => (caso.cuenta ? `${k} con ${v}` : `casilla ${k}: ${v.join(', ')}`));
+  return partes.join('; ') || (caso.cuenta ? 'el mapa vacío' : 'la tabla vacía');
+};
+
+function explicarTabla({ caso, fallo, queda, devuelve, encontrado }) {
+  const args = Object.entries(caso.args ?? {}).map(([k, v]) => `${k} = ${Array.isArray(v) ? v.join(', ') || 'vacío' : v}`).join(' y ');
+  const con = caso.cadena ? `Con la cadena ${caso.cadena.join(', ')}` : `Con ${args}`;
+  if (fallo?.tipo === 'infinito') return `${con}, el ciclo no termina nunca.`;
+  if (fallo?.tipo === 'nulo') return `${con} hay NullPointerException: ${fallo.message}.`;
+  if (fallo?.tipo === 'limites') return `${con} hay ArrayIndexOutOfBoundsException: ${fallo.message}.`;
+  if (fallo) return `No compila: ${fallo.message}.`;
+  if (!encontrado) return `${con}, después no se encuentra el ${caso.busca}.`;
+  if (caso.queda && JSON.stringify(queda) !== JSON.stringify(caso.queda)) return `${con} queda ${describirCasillas(queda, caso)}. Debería quedar ${describirCasillas(caso.queda, caso)}.`;
+  return `${con}, devuelve ${devuelve}. Debería devolver ${caso.devuelve}.`;
+}
+
+export const revisar = (p, r) => (p.banco === 'tabla' ? juzgarTabla : juzgar)(armar(p, r), p.casos);
+
+/** Revisa una predicción y explica la primera respuesta que no coincide. */
+export function revisarPrediccion(p, valor) {
+  const buena = (x, i) => (p.tipo === 'marcar' ? valor.includes(i) === x.va : valor[i] === x.correcta);
+  const mal = p.items.findIndex((x, i) => !buena(x, i));
+  if (mal < 0) return { bien: true, aviso: `Correcto. ${p.exito}` };
+  const x = p.items[mal];
+  const nombre = /[?]$/.test(x.texto) ? `«${x.texto}»` : `El ${x.texto}`;
+  return { bien: false, mal, aviso: `${nombre} no está bien: ${x.porque}.` };
+}

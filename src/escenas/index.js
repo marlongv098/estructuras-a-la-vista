@@ -2,6 +2,10 @@ import { crearEscenaPila } from './pila.js';
 import { crearEscenaLista, describirLista } from './lista.js';
 import { pintarDibujo } from './dibujo.js';
 import { COMPANIAS } from './mapa.js';
+import { crearEscenaTabla, describirTabla, pintarCasilleros, pintarCuaderno } from './tabla.js';
+
+const CASILLEROS = { pie: 'Los casilleros', pintar: pintarCasilleros };
+const CUADERNO = { pie: 'El cuaderno', pintar: pintarCuaderno };
 
 // Cada tipo de escena: el diagrama, el dibujo que lo acompaña, su descripción
 // y las variables que se pueden leer en un estado.
@@ -23,5 +27,14 @@ export const ESCENAS = {
     variables: (e) => Object.entries(e.punteros ?? {}).filter(([, a]) => a).map(([nombre, a]) => (
       typeof a === 'string' ? [nombre, e.nodos[a].texto ?? a] : [nombre.replace(' = null', ''), 'null']
     )),
+  },
+  tabla: {
+    crear: crearEscenaTabla,
+    compania: (cual) => (cual === 'cuaderno' ? CUADERNO : CASILLEROS),
+    describir: describirTabla,
+    variables: (e) => [
+      ...Object.entries(e.vars ?? {}).map(([n, v]) => [n, String(v)]),
+      ...(e.tablas.length === 1 ? [['tamano', String(e.tablas[0].casillas.flat().filter(Boolean).length)], ['casillas.length', String(e.tablas[0].casillas.length)]] : []),
+    ],
   },
 };

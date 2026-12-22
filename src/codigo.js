@@ -6,9 +6,14 @@ export function limpiarJava(fuente) {
     .trim();
 }
 
-/** Rango [inicio, fin] de líneas de un método, según su sangría. */
+/** Líneas de una o varias clases, una debajo de otra. */
+export const unirClases = (fuentes) => fuentes.map(limpiarJava).join('\n\n').split('\n');
+
+/** Rango [inicio, fin] de líneas de un método, según su sangría. Acepta «Clase.metodo». */
 export function rangoMetodo(lineas, metodo) {
-  const inicio = lineas.findIndex((l) => new RegExp(`^\\s*(public|private) .*\\b${metodo}\\(.*\\{$`).test(l));
+  const [nombre, clase] = metodo.split('.').reverse();
+  const desde = clase ? lineas.findIndex((l) => l.startsWith(`public class ${clase}`)) : 0;
+  const inicio = lineas.findIndex((l, i) => i >= desde && new RegExp(`^\\s*(public|private) .*\\b${nombre}\\(.*\\{$`).test(l));
   if (inicio < 0) throw new Error(`No existe el método ${metodo}`);
   const sangria = lineas[inicio].match(/^\s*/)[0];
   return [inicio, lineas.indexOf(`${sangria}}`, inicio)];
@@ -31,7 +36,7 @@ export function sinSangria(lineas) {
  */
 export function buscarLineas(lineas, fragmento) {
   if (typeof fragmento === 'number') return [fragmento];
-  const [, metodo, texto] = fragmento.match(/^(?:(\w+)> )?(.*)$/);
+  const [, metodo, texto] = fragmento.match(/^(?:([\w.]+)> )?(.*)$/);
   const [a, b] = metodo ? rangoMetodo(lineas, metodo) : [0, lineas.length - 1];
   return lineas.flatMap((l, i) => (i >= a && i <= b && l.trim().replace(/^(public|private) /, '') === texto.replace(/^(public|private) /, '') ? [i] : []));
 }
