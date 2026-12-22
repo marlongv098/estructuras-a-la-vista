@@ -24,14 +24,20 @@ button.principal:hover:not(:disabled){background:var(--azul);filter:brightness(1
 
 header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 24px;padding:8px max(3vw,16px)}
 .marca{font-weight:700;font-size:19px}
-nav{display:flex;margin-inline:-12px}
+header nav{display:flex;margin-inline:-12px}
 nav button{border:0;border-radius:0;padding:8px 12px;box-shadow:none}
 nav button[aria-pressed=true]{box-shadow:inset 0 -3px var(--azul)}
 
+.temario{display:flex;gap:4px;overflow-x:auto;padding:0 max(3vw,16px);border-top:1.5px solid var(--linea)}
+.temario a{flex:none;padding:10px 12px;min-height:44px;color:var(--gris);text-decoration:none;font-weight:600;font-size:16px}
+.temario a:first-child{margin-left:-12px}
+.temario a:hover{color:var(--tinta)}
+.temario a[aria-current]{color:var(--tinta);box-shadow:inset 0 -3px var(--tinta)}
+
 main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
 .escena{position:relative;background:var(--campo);color:var(--campo-tinta);padding:20px max(3vw,16px);height:min(620px,78vh);min-height:440px;display:flex;flex-direction:column}
-h1{font-size:52px;line-height:1;font-weight:800}
-#diagrama{flex:1;width:100%;min-height:0;font:600 17px Atkinson,sans-serif}
+h1{font-size:clamp(34px,3.4vw,46px);line-height:1.02;font-weight:800;max-width:calc(100% - clamp(118px,28%,190px) - 20px)}
+#diagrama{overflow:visible;flex:1;width:100%;min-height:0;font:600 17px Atkinson,sans-serif}
 .escena figure{position:absolute;right:max(3vw,16px);top:20px;margin:0;width:clamp(118px,28%,190px)}
 .escena figure svg{display:block;width:100%;background:#fff;border:2px solid var(--campo-tinta)}
 .escena figcaption{font-size:14px;font-weight:600;text-align:right}
@@ -45,9 +51,23 @@ h1{font-size:52px;line-height:1;font-weight:800}
 .indice{font-family:'Atkinson Mono',monospace;opacity:.6}.indice.ocupado{opacity:1;font-weight:800}
 .tope text{font-size:20px;font-weight:800}.tope path{fill:#17171a}.tope.vacia path{display:none}
 .rotulo{fill:#17171a}
+#diagrama .celda{fill:#b9c8ff;stroke-width:1.2}.activo .celda{fill:#dfe6ff!important}
+.flecha line{stroke:#17171a;stroke-width:3.5}.flecha circle{fill:#17171a}#diagrama .flecha path{fill:#17171a;stroke-width:1;stroke:#17171a}
+#diagrama .flecha path[d='M0 -8V8']{stroke-width:3.5}
+.flecha text{font:600 15px 'Atkinson Mono',monospace;fill:#17171a}
+.flecha.ant line{stroke:#b3201b;stroke-dasharray:5 4}.flecha.ant circle,#diagrama .flecha.ant path{fill:#b3201b;stroke:#b3201b}
+.flecha.nueva line{stroke-width:6}
+.puntero rect{fill:#17171a}.puntero line{stroke:#17171a;stroke-width:2.5}.puntero.nueva line{display:none}.puntero text{fill:#fff;font:600 15px 'Atkinson Mono',monospace}
+.lista .bloque text{font-size:19px}
+.leyenda{position:absolute;left:max(3vw,16px);bottom:16px;display:grid;font-size:15px;font-weight:600}
+.leyenda span::before{content:'';display:inline-block;width:34px;border-top:3.5px solid #17171a;vertical-align:middle;margin-right:9px}
+.leyenda .l-ant::before{border-top:3.5px dashed #b3201b}
 .aviso rect{fill:#17171a}.aviso text{fill:#fff;font-size:17px;font-family:'Atkinson Mono',monospace}
 
-#dibujo *{stroke:#17171a;stroke-width:2;stroke-linejoin:round}
+#dibujo :is(rect,circle,path){stroke:#17171a;stroke-width:2;stroke-linejoin:round}
+#dibujo .m-calle{stroke:#dcdcd8;stroke-width:9;fill:none}#dibujo .m-ruta{stroke:#1f49d6;stroke-width:3.5;fill:none}#dibujo .m-punta{fill:#1f49d6;stroke:none}
+.m-parada{fill:#ffcf33}.m-parada.fuera{fill:#fff;stroke-dasharray:2.5 2}
+#dibujo text{font:700 11px Atkinson,sans-serif;fill:#17171a}
 .p-suelo{fill:none}.p-pared{fill:#f1f0ec}.p-techo{fill:#d8432f}.p-puerta{fill:#1f49d6}.p-sol{fill:#ffcf33}.p-arbol{fill:#3c9a55}.p-tronco{fill:none}
 
 .panel{display:flex;flex-direction:column;gap:16px;padding:28px max(3vw,16px) 24px clamp(16px,3vw,44px);max-width:640px}
@@ -64,6 +84,7 @@ h1{font-size:52px;line-height:1;font-weight:800}
 #pasos button[aria-current]{color:var(--tinta);font-weight:800}
 
 .fichas{display:flex;flex-wrap:wrap;gap:8px}.fichas button{padding-inline:13px}
+#fichas button[aria-pressed=true]{background:var(--tinta);color:var(--papel)}
 #registro{list-style:none;margin:0;padding:0;font:15px/1.9 'Atkinson Mono',monospace;height:210px;overflow-y:auto;border-top:1.5px solid var(--linea)}
 #registro .fallo{color:var(--mal)}
 #registro li:first-child{font-weight:700}
@@ -93,7 +114,8 @@ footer{padding:20px max(3vw,16px) 28px;border-top:1.5px solid var(--linea);color
 @media(max-width:760px){
   main{grid-template-columns:minmax(0,1fr)}
   .escena{height:min(400px,52vh);min-height:330px;padding-block:14px}
-  h1{font-size:38px}h2{font-size:25px}
+  h1{font-size:30px}h2{font-size:25px}
   .panel{max-width:none;padding-top:20px}
   #diagrama{font-size:20px}
 }
+.sigue{align-self:flex-start;font-weight:700;padding:10px 0}

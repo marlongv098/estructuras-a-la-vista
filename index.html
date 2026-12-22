@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Estructuras a la vista</title>
-<meta name="claude:search" content="Lección interactiva en español sobre pilas (stack, LIFO). Muestra bloques que se apilan paso a paso con pseudocódigo y Java, un modo de práctica libre con push, pop y peek, y preguntas con explicación. Fondo amarillo y diagrama isométrico. Visualizador de estructuras de datos.">
+<meta name="claude:search" content="Lecciones interactivas en español sobre pilas (stack, LIFO), listas simplemente enlazadas, listas doblemente enlazadas e inversión de una lista. Cada una avanza paso a paso con pseudocódigo y Java, y trae práctica libre y preguntas con explicación. Fondo amarillo y diagrama isométrico. Visualizador de estructuras de datos.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Estructuras de datos paso a paso, con diagramas que se mueven y código en Java.">
 <link rel="stylesheet" href="/src/estilo.css">
@@ -17,12 +17,14 @@
     <button id="modo-preguntas" data-modo="preguntas">Preguntas</button>
   </nav>
 </header>
+<nav class="temario" id="temario" aria-label="Lecciones"></nav>
 
 <main>
   <section class="escena" aria-label="Diagrama">
     <h1 id="titulo"></h1>
     <svg id="diagrama" role="img" aria-label=""></svg>
-    <figure><svg id="dibujo" viewBox="0 0 154 112" role="img"></svg><figcaption>El dibujo</figcaption></figure>
+    <figure><svg id="dibujo" viewBox="0 0 154 112" role="img"></svg><figcaption id="pie"></figcaption></figure>
+    <p class="leyenda" id="leyenda" hidden><span class="l-sig">siguiente</span><span class="l-ant">anterior</span></p>
   </section>
 
   <section class="panel" id="leccion">
@@ -40,11 +42,11 @@
   </section>
 
   <section class="panel" id="practica" hidden>
-    <h2>Dibuja y deshaz</h2>
-    <p>Apila partes del dibujo y sácalas. Prueba también a pasarte de los límites.</p>
-    <div class="fichas" id="fichas"></div>
-    <div class="fichas"><button id="op-pop" class="principal">pop()</button><button id="op-peek">peek()</button><button id="op-reiniciar">Reiniciar</button></div>
-    <h3>Llamadas</h3>
+    <h2 id="practica-titulo"></h2>
+    <p id="practica-intro"></p>
+    <div class="fichas" id="fichas" role="group" aria-label="Elemento"></div>
+    <div class="fichas" id="operaciones"></div>
+    <h3 id="registro-titulo"></h3>
     <ol id="registro" aria-live="polite"></ol>
   </section>
 

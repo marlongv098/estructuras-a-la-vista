@@ -1,5 +1,5 @@
-const suave = (t) => t * t * (3 - 2 * t);
-const mezclar = (a, b, t) => a + (b - a) * t;
+export const suave = (t) => t * t * (3 - 2 * t);
+export const mezclar = (a, b, t) => a + (b - a) * t;
 
 /**
  * Posición a lo largo de una ruta de puntos {x, y, z, o}, con t entre 0 y 1.

@@ -5,6 +5,9 @@
 export const pilas = {
   id: 'pilas',
   titulo: 'Pilas',
+  corto: 'Pilas',
+  escena: 'pila',
+  java: 'PilaArreglo',
   capacidad: 4,
   pseudocodigo: [
     'push(elemento):',
@@ -30,7 +33,7 @@ export const pilas = {
         'Si presionas «Deshacer», ¿qué desaparece? La puerta, porque fue lo último. Esa regla define una pila: <strong>el último que entra es el primero que sale</strong>. En inglés se abrevia LIFO.',
       ],
       estado: { elementos: ['Pared', 'Techo', 'Puerta'], activo: 'Puerta' },
-      codigo: ['public class PilaArreglo<T>'],
+      codigo: ['public class PilaArreglo<T> implements Pila<T> {'],
       pseudo: [],
     },
     {

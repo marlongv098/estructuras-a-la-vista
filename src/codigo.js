@@ -1,13 +1,41 @@
 /** Quita el paquete, los imports y los comentarios Javadoc para mostrar solo la clase. */
 export function limpiarJava(fuente) {
   return fuente
-    .replace(/\/\*\*[\s\S]*?\*\/\n/g, '')
+    .replace(/^[ \t]*\/\*\*[\s\S]*?\*\/\n/gm, '')
     .replace(/^(package|import) .*\n/gm, '')
     .trim();
 }
 
+/** Rango [inicio, fin] de líneas de un método, según su sangría. */
+function rangoMetodo(lineas, metodo) {
+  const inicio = lineas.findIndex((l) => new RegExp(`^\\s*(public|private) .*\\b${metodo}\\(.*\\{$`).test(l));
+  if (inicio < 0) throw new Error(`No existe el método ${metodo}`);
+  const sangria = lineas[inicio].match(/^\s*/)[0];
+  return [inicio, lineas.indexOf(`${sangria}}`, inicio)];
+}
+
+export function extraerMetodo(lineas, metodo) {
+  const [a, b] = rangoMetodo(lineas, metodo);
+  return sinSangria(lineas.slice(a, b + 1));
+}
+
+export function sinSangria(lineas) {
+  const n = Math.min(...lineas.filter((l) => l.trim()).map((l) => l.search(/\S/)));
+  return lineas.map((l) => l.slice(n));
+}
+
+/**
+ * Índices de las líneas que contienen un fragmento. «metodo> texto» busca solo
+ * dentro de ese método, para líneas que se repiten en la clase.
+ */
+export function buscarLineas(lineas, fragmento) {
+  const [, metodo, texto] = fragmento.match(/^(?:(\w+)> )?(.*)$/);
+  const [a, b] = metodo ? rangoMetodo(lineas, metodo) : [0, lineas.length - 1];
+  return lineas.flatMap((l, i) => (i >= a && i <= b && l.trim().replace(/^(public|private) /, '') === texto.replace(/^(public|private) /, '') ? [i] : []));
+}
+
 const escapar = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const PALABRAS = /("[^"]*"|“[^”]*”)|(@\w+)|\b(public|private|final|class|implements|int|void|boolean|new|return|throw|if|si|error|devolver|nada)\b/g;
+const PALABRAS = /("[^"]*"|“[^”]*”)|(@\w+)|\b(public|private|final|class|implements|int|void|boolean|new|return|throw|if|else|while|for|static|this|null|true|false|si|no|mientras|error|devolver|terminar|falso|verdadero|nada)\b/g;
 
 const colorear = (linea) => {
   let salida = '';

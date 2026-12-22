@@ -1,0 +1,220 @@
+import { caja, proyectar, sobreCaraIzquierda } from '../motor/proyeccion.js';
+import { mezclar, reproducir, suave } from '../motor/animacion.js';
+
+const LARGO = 92;
+const FONDO = 56;
+const ALTO = 38;
+const PASO = 128; // distancia entre columnas
+const CARRIL = 108; // distancia entre la lista y el carril de los nodos sueltos
+const CELDA = 20; // ancho de cada casilla de referencia
+const DURACION = 800;
+
+const NS = 'http://www.w3.org/2000/svg';
+const grupo = (clase, padre) => {
+  const g = document.createElementNS(NS, 'g');
+  g.setAttribute('class', clase);
+  padre.append(g);
+  return g;
+};
+const punto = (p) => p.map((n) => n.toFixed(2)).join(' ');
+
+/**
+ * Escena de una lista enlazada.
+ *
+ * Estado:
+ *   nodos:    { nombre: { col, suelto? } }   suelto = fuera de la fila
+ *   flechas:  [{ de, a, tipo: 'sig' | 'ant', nueva? }]   a = null dibuja «null»
+ *   punteros: { nombre: nodo | null | { col, nivel? } }   null no se dibuja;
+ *             { col } pone la etiqueta en ese lugar, sin señalar ningún nodo
+ *   activo?:  nombre del nodo resaltado
+ */
+export function crearEscenaLista(svg, { columnas = 5, doble = false } = {}) {
+  svg.innerHTML = '';
+  const capaNodos = grupo('bloques', svg);
+  const capaFlechas = grupo('flechas', svg);
+  const capaPunteros = grupo('punteros', svg);
+  const nodos = new Map();
+  const flechas = new Map();
+  const punteros = new Map();
+  let cancelar = null;
+  let cerrar = null;
+
+  encuadrar(columnas);
+
+  function encuadrar(n) {
+    const [derecha, abajo] = proyectar((n - 1) * PASO + LARGO, 0);
+    const ancho = derecha + 46 + 154;
+    svg.setAttribute('viewBox', `-100 -128 ${ancho.toFixed(0)} ${(abajo + 128 + 100).toFixed(0)}`);
+  }
+
+  const lugar = ({ col, suelto }) => ({ x: col * PASO, y: suelto ? CARRIL : 0, z: 0 });
+
+  /** Extremos de una flecha sobre la cara de arriba de los nodos. */
+  function extremos(f, donde) {
+    const o = donde(f.de);
+    const esSig = f.tipo === 'sig';
+    const d = f.a === null ? null : donde(f.a);
+    const haciaDerecha = d ? d.x > o.x || (d.x === o.x && esSig) : (f.lado ?? (esSig ? 'der' : 'izq')) === 'der';
+    const carril = haciaDerecha ? FONDO * 0.3 : FONDO * 0.72;
+    const x0 = o.x + (esSig ? LARGO - CELDA / 2 : CELDA / 2);
+    if (!d) return [x0, o.y + carril, ALTO, o.x + (haciaDerecha ? LARGO + 24 : -24), o.y + carril, ALTO];
+    return [x0, o.y + carril, ALTO, d.x + (haciaDerecha ? 3 : LARGO - 3), d.y + carril, ALTO];
+  }
+
+  function crearNodo(nombre) {
+    const nodo = grupo('bloque', capaNodos);
+    const c = caja(LARGO, FONDO, ALTO);
+    const celda = (x) => `<path class="celda" d="M${[[x, 0], [x + CELDA, 0], [x + CELDA, FONDO], [x, FONDO]].map(([a, b]) => punto(proyectar(a, b, ALTO))).join('L')}Z"/>`;
+    nodo.innerHTML = `<path class="cara arriba" d="${c.arriba}"/>${celda(LARGO - CELDA)}${doble ? celda(0) : ''}
+      <path class="cara izquierda" d="${c.izquierda}"/><path class="cara derecha" d="${c.derecha}"/>
+      <text text-anchor="middle" transform="${sobreCaraIzquierda(LARGO / 2, FONDO, ALTO / 2 - 6)}"></text>`;
+    nodo.querySelector('text').textContent = nombre;
+    return nodo;
+  }
+  function crearFlecha(tipo) {
+    const nodo = grupo(`flecha ${tipo}`, capaFlechas);
+    nodo.innerHTML = '<circle r="3.5"/><line/><path/><text text-anchor="middle">null</text>';
+    return nodo;
+  }
+  function crearPuntero(nombre) {
+    const nodo = grupo('puntero', capaPunteros);
+    const ancho = nombre.length * 9.4 + 18;
+    nodo.innerHTML = `<line y1="-20" y2="0"/><rect x="${-ancho / 2}" y="-44" width="${ancho}" height="25" rx="3"/><text y="-26" text-anchor="middle"></text>`;
+    nodo.querySelector('text').textContent = nombre;
+    return nodo;
+  }
+
+  const pintarNodo = (e) => {
+    const [x, y] = proyectar(...e.v);
+    e.nodo.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)})`);
+    e.nodo.style.opacity = e.o;
+  };
+  const pintarFlecha = (e) => {
+    const a = proyectar(...e.v.slice(0, 3));
+    const b = proyectar(...e.v.slice(3));
+    const [circulo, linea, punta, texto] = e.nodo.children;
+    circulo.setAttribute('cx', a[0]); circulo.setAttribute('cy', a[1]);
+    linea.setAttribute('x1', a[0]); linea.setAttribute('y1', a[1]);
+    linea.setAttribute('x2', b[0]); linea.setAttribute('y2', b[1]);
+    const giro = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI;
+    punta.setAttribute('d', e.aNull ? 'M0 -8V8' : 'M1 0L-11 -6V6Z');
+    punta.setAttribute('transform', `translate(${punto(b)}) rotate(${giro.toFixed(1)})`);
+    texto.style.display = e.aNull ? '' : 'none';
+    texto.setAttribute('x', b[0] + (b[0] > a[0] ? 24 : -24));
+    texto.setAttribute('y', b[1] + (b[0] > a[0] ? 14 : -4));
+    e.nodo.style.opacity = e.o;
+  };
+  const pintarPuntero = (e) => {
+    e.nodo.setAttribute('transform', `translate(${punto(e.v)})`);
+    e.nodo.style.opacity = e.o;
+  };
+
+  function terminar() {
+    cancelar?.();
+    cancelar = null;
+    cerrar?.();
+    cerrar = null;
+  }
+
+  function mostrar(estado, { animar = true } = {}) {
+    terminar();
+    const donde = (n) => lugar(estado.nodos[n]);
+    const cambios = [];
+
+    // Lleva una colección a sus valores nuevos: crea, mueve o retira cada pieza.
+    const llevar = (mapa, metas, crear, pintar, nace) => {
+      for (const [clave, meta] of metas) {
+        let e = mapa.get(clave);
+        if (!e) {
+          e = { nodo: crear(clave, meta), v: nace(meta.v), o: 0 };
+          mapa.set(clave, e);
+        }
+        e.aNull = meta.aNull;
+        e.nodo.classList.toggle('nueva', Boolean(meta.nueva));
+        cambios.push({ e, pintar, desde: e.v, hasta: meta.v, o0: e.o, o1: 1 });
+      }
+      for (const [clave, e] of mapa) {
+        if (!metas.has(clave)) cambios.push({ e, pintar, desde: e.v, hasta: e.v, o0: e.o, o1: 0, quitar: () => { e.nodo.remove(); mapa.delete(clave); } });
+      }
+    };
+
+    const metasNodos = new Map(Object.keys(estado.nodos).map((n) => { const p = donde(n); return [n, { v: [p.x, p.y, p.z] }]; }));
+    llevar(nodos, metasNodos, crearNodo, pintarNodo, ([x, y]) => [x, y, 60]);
+    for (const [n, e] of nodos) e.nodo.classList.toggle('activo', n === estado.activo);
+    [...nodos].sort(([, a], [, b]) => {
+      const prof = (e) => e.v[0] + e.v[1];
+      return prof(a) - prof(b);
+    }).forEach(([, e]) => capaNodos.append(e.nodo));
+
+    const metasFlechas = new Map(estado.flechas.map((f) => [`${f.de}.${f.tipo}`, { v: extremos(f, donde), aNull: f.a === null, nueva: f.nueva, tipo: f.tipo }]));
+    llevar(flechas, metasFlechas, (_, m) => crearFlecha(m.tipo), pintarFlecha, (v) => [...v.slice(0, 3), ...v.slice(0, 3)]);
+
+    const apilados = new Map();
+    const metasPunteros = new Map(Object.entries(estado.punteros ?? {}).filter(([, a]) => a).map(([nombre, a]) => {
+      const col = typeof a === 'string' ? estado.nodos[a].col : a.col;
+      const base = typeof a === 'string' ? donde(a) : lugar({ col });
+      const nivel = a.nivel ?? apilados.get(col) ?? 0;
+      apilados.set(col, nivel + 1);
+      const [x, y] = proyectar(base.x + LARGO / 2, base.y + FONDO / 2, ALTO);
+      return [nombre, { v: [x, y - 4 - nivel * 27], nueva: typeof a !== 'string' }];
+    }));
+    llevar(punteros, metasPunteros, crearPuntero, pintarPuntero, ([x, y]) => [x, y - 24]);
+
+    const poner = (k) => {
+      for (const c of cambios) {
+        c.e.v = c.desde.map((n, i) => mezclar(n, c.hasta[i], k));
+        c.e.o = mezclar(c.o0, c.o1, k);
+        c.pintar(c.e);
+      }
+    };
+    cerrar = () => { poner(1); for (const c of cambios) c.quitar?.(); };
+    if (!animar) return terminar();
+    cancelar = reproducir(DURACION, (ms) => {
+      if (ms >= DURACION) terminar();
+      else poner(suave(ms / DURACION));
+    });
+  }
+
+  return { mostrar, terminar, encuadrar };
+}
+
+/** Orden en que se visitan los nodos desde la cabeza. Se detiene si hay un ciclo. */
+export function recorrer(estado) {
+  const sig = new Map(estado.flechas.filter((f) => f.tipo === 'sig').map((f) => [f.de, f.a]));
+  const orden = [];
+  let n = estado.punteros?.cabeza;
+  while (typeof n === 'string' && !orden.includes(n)) { orden.push(n); n = sig.get(n); }
+  return orden;
+}
+
+/** Estado de una lista completa y bien enlazada. `cols` permite dejar huecos. */
+export function fila(nombres, { doble = false, desde = 0, cols, punteros, ...resto } = {}) {
+  const nodos = Object.fromEntries(nombres.map((n, i) => [n, { col: cols?.[i] ?? desde + i }]));
+  const flechas = nombres.flatMap((n, i) => [
+    { de: n, a: nombres[i + 1] ?? null, tipo: 'sig' },
+    ...(doble ? [{ de: n, a: nombres[i - 1] ?? null, tipo: 'ant' }] : []),
+  ]);
+  const extremos = nombres.length ? { cabeza: nombres[0], ...(doble ? { cola: nombres.at(-1) } : {}) } : {};
+  return { nodos, flechas, punteros: { ...extremos, ...punteros }, ...resto };
+}
+
+/** Copia un estado cambiando a dónde apuntan algunas referencias: { 'Parque.sig': 'Museo' }. */
+export function redirigir(estado, cambios, resto = {}) {
+  const flechas = estado.flechas.map((f) => ({ ...f, nueva: false }));
+  for (const [clave, a] of Object.entries(cambios)) {
+    const [de, tipo] = clave.split('.');
+    const i = flechas.findIndex((f) => f.de === de && f.tipo === tipo);
+    const f = { ...flechas[i], de, tipo, a, nueva: true };
+    if (i < 0) flechas.push(f); else flechas[i] = f;
+  }
+  return { ...estado, ...resto, flechas, punteros: { ...estado.punteros, ...resto.punteros } };
+}
+
+export function describirLista(estado) {
+  const orden = recorrer(estado);
+  const partes = [orden.length ? `Lista desde la cabeza: ${orden.join(', ')}` : 'Lista vacía'];
+  const sueltos = Object.keys(estado.nodos).filter((n) => !orden.includes(n));
+  if (sueltos.length) partes.push(`sin alcanzar desde la cabeza: ${sueltos.join(', ')}`);
+  for (const [n, a] of Object.entries(estado.punteros ?? {})) if (n !== 'cabeza' && a) partes.push(`${n} señala ${typeof a === 'string' ? a : 'null'}`);
+  return partes.join('. ');
+}
