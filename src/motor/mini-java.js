@@ -7,7 +7,7 @@
 const LIMITE = 400;
 const TOKEN = /\s*(?:(\d+(?:\.\d+)?)|"([^"]*)"|([\p{L}_][\p{L}\w]*)|(&&|\|\||[=!<>]=|<>|[-+*%!<>().,[\]]))/uy;
 
-/** Error que tendría el programa en Java. `tipo` es «compila», «nulo», «limites», «vacia», «excepcion» o «infinito». */
+/** Error que tendría el programa en Java. `tipo` es «compila», «nulo», «limites», «vacia», «excepcion», «infinito» o «desborda». */
 export class FalloJava extends Error {
   constructor(tipo, mensaje) { super(mensaje); this.tipo = tipo; }
 }
@@ -114,7 +114,8 @@ function expresion(texto) {
     if (!x) throw new Error(`Expresión incompleta: «${texto}»`);
     if ('valor' in x) return { leer: () => x.valor, texto: String(x.valor) };
     if (x.t === 'new') {
-      i += 1; // Nodo
+      const clase = f[i].t;
+      i += 1;
       if (es('[')) {
         i += 1;
         const n = binario(0);
@@ -123,6 +124,7 @@ function expresion(texto) {
       }
       if (es('<>')) i += 1;
       const datos = argumentos();
+      if (clase === 'ArrayDeque') return { leer: () => crearLista('cola vacía'), texto: 'cola nueva' };
       return { leer: (e) => e.crear(...datos.map((d) => d.leer(e))), texto: 'nuevo nodo' };
     }
     if (x.t === 'Objects') {
@@ -131,8 +133,10 @@ function expresion(texto) {
       return { leer: (e) => a.leer(e) === b.leer(e), texto: '' };
     }
     if (x.t === 'Math') {
-      i += 2; // .floorMod
+      const cual = f[i + 1].t;
+      i += 2;
       const [a, b] = argumentos();
+      if (cual === 'max') return { leer: (e) => Math.max(a.leer(e), b.leer(e)), texto: '' };
       return { leer: (e) => { const n = b.leer(e); return ((a.leer(e) % n) + n) % n; }, texto: '' };
     }
     if (x.nombre && es('(')) {
@@ -147,6 +151,20 @@ function expresion(texto) {
   const r = binario(0);
   if (i < f.length) throw new Error(`Sobra texto en «${texto}»`);
   return r;
+}
+
+/** Lista de Java con los métodos que usa el libro. Sirve también de cola y de pila. */
+export function crearLista(nombre, datos = []) {
+  return {
+    nombre,
+    datos,
+    add: (x) => { datos.push(x); return true; },
+    addLast: (x) => { datos.push(x); },
+    poll: () => datos.shift() ?? null,
+    pollFirst: () => datos.shift() ?? null,
+    pollLast: () => datos.pop() ?? null,
+    isEmpty: () => datos.length === 0,
+  };
 }
 
 /** Posición ya revisada de un arreglo. */
@@ -168,13 +186,19 @@ function ambito(e, nombre) {
   throw new FalloJava('compila', `${nombre} se usa antes de declararse`);
 }
 
-const ASIGNA = /^(?:((?:Nodo(?:<[^>]*>)?|int|boolean|Integer|String|T|K|V)(?:\[\])?) )?([\p{L}\w.]+)(?:\[([^\]]+)\])? = (.*);$/u;
+const ASIGNA = /^(?:((?:Nodo(?:<[^>]*>)?|(?:Queue|Deque)<Nodo<\w+>>|int|boolean|Integer|String|T|K|V)(?:\[\])?) )?([\p{L}\w.]+)(?:\[([^\]]+)\])? = (.*);$/u;
+
+/** Argumentos sin llamadas ni comas por dentro. */
+const lista = (texto) => (texto ? texto.split(', ').map(expresion) : []);
 
 function asignacion(l, linea) {
   const m = l.match(ASIGNA);
   if (!m) return null;
   const [, tipo, lugar, casilla, valor] = m;
   const paso = { tipo: 'asigna', linea, declara: Boolean(tipo), lugar, valor: expresion(valor) };
+  // Una llamada a un método de la misma clase, para poder entrar en ella.
+  const propia = valor.match(/^(\w+)\(([^()]*)\)$/);
+  if (propia) paso.propia = { nombre: propia[1], args: lista(propia[2]) };
   if (casilla) return { ...paso, arreglo: expresion(lugar), casilla: expresion(casilla) };
   const partes = lugar.split('.');
   const campo = partes.pop();
@@ -216,8 +240,8 @@ function bloque(lineas, i) {
       else if ((m = l.match(/^(\w+)(\+\+|--);$/))) salida.push({ tipo: 'cuenta', linea: i, nombre: m[1], suma: m[2] === '++' ? 1 : -1 });
       else if ((m = asignacion(l, i))) salida.push(m);
       else if ((m = l.match(/^throw new (\w+)\((.*)\);$/))) salida.push({ tipo: 'lanza', linea: i, clase: m[1], mensaje: m[2] });
-      else if ((m = l.match(/^(\w+)\(\);$/))) salida.push({ tipo: 'metodo', linea: i, nombre: m[1] });
-      else if (/^\w+\.\w+\(.*\);$/.test(l)) salida.push({ tipo: 'llamada', linea: i, llamada: expresion(l.slice(0, -1)) });
+      else if ((m = l.match(/^(\w+)\(([^()]*)\);$/))) salida.push({ tipo: 'metodo', linea: i, nombre: m[1], args: lista(m[2]) });
+      else if (/^\w+\.\w+\(.*\);$/.test(l)) salida.push({ tipo: 'llamada', linea: i, texto: l.slice(0, -1), llamada: expresion(l.slice(0, -1)) });
       else throw new Error(`Línea no admitida: ${l}`);
       i += 1;
     }
@@ -229,6 +253,9 @@ function decir(v) {
   if (Array.isArray(v)) return `tabla de ${v.length}`;
   return v !== null && typeof v === 'object' ? v.nombre : String(v);
 }
+
+/** Paso que anuncia la entrada a un método. Las listas no se nombran: siempre es la misma. */
+const llamada = (linea, nombre, args) => ({ linea, texto: `Llama a ${nombre}(${args.filter((a) => !a?.datos).map(decir).join(', ')})` });
 
 function* correr(pasos, e, dentro = false) {
   const propias = [];
@@ -264,14 +291,15 @@ function* correr(pasos, e, dentro = false) {
         }
         delete e.locales[p.nombre];
       } else if (p.tipo === 'metodo') {
-        yield { linea: p.linea, texto: `Llama a ${p.nombre}()` };
-        yield* e.entrar(p.nombre, []);
+        const args = p.args.map((a) => a.leer(e));
+        yield llamada(p.linea, p.nombre, args);
+        yield* e.entrar(p.nombre, args);
       } else if (p.tipo === 'lanza') {
         yield { linea: p.linea, texto: `Lanza ${p.clase}` };
         throw new FalloJava('excepcion', `${p.clase}: ${p.mensaje}`);
       } else if (p.tipo === 'llamada') {
         p.llamada.leer(e);
-        yield { linea: p.linea, texto: 'Llamada' };
+        yield { linea: p.linea, texto: p.texto };
       } else if (p.tipo === 'if') {
         contar(e);
         const si = p.cond.leer(e);
@@ -287,7 +315,12 @@ function* correr(pasos, e, dentro = false) {
         donde[p.nombre] += p.suma;
         yield { linea: p.linea, texto: `${p.nombre} = ${donde[p.nombre]}` };
       } else {
-        const valor = p.valor.leer(e);
+        let valor;
+        if (p.propia && e.profundo) {
+          const args = p.propia.args.map((a) => a.leer(e));
+          yield llamada(p.linea, p.propia.nombre, args);
+          valor = yield* e.entrar(p.propia.nombre, args);
+        } else valor = p.valor.leer(e);
         let { lugar } = p;
         if (p.arreglo) {
           const arreglo = p.arreglo.leer(e);
@@ -320,7 +353,8 @@ function contar(e) {
  * Prepara un método, con o sin encabezado, para ejecutarlo sobre un entorno
  * { campos, locales, crear(dato) }. Si el método llama a otros de su clase, el
  * entorno trae llamar(nombre, args), que da el resultado, y entrar(nombre, args),
- * que entrega sus pasos. Devuelve un generador que entrega
+ * que entrega sus pasos. Con `profundo: true` también se entra, paso a paso, en
+ * las llamadas cuyo resultado se guarda en una variable. Devuelve un generador que entrega
  * { linea, texto } después de cada línea.
  */
 export function ejecutar(lineas, entorno) {

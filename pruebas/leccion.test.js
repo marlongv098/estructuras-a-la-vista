@@ -12,6 +12,8 @@ import { probar } from '../src/practicas/memoria.js';
 import { camposTabla, crearObjeto, juzgarTabla } from '../src/practicas/memoria-tabla.js';
 import { enOrden } from '../src/escenas/cola.js';
 import { recorrer } from '../src/escenas/lista.js';
+import { medir } from '../src/escenas/arbol.js';
+import { ORDENES } from '../src/lecciones/recorridos.js';
 import { proyectar } from '../src/motor/proyeccion.js';
 import { enRuta } from '../src/motor/animacion.js';
 
@@ -48,7 +50,19 @@ function revisarCola(estado, donde) {
   assert.equal(estado.marcas.libre, orden.length === casillas.length ? undefined : (estado.marcas.frente + orden.length) % casillas.length, donde);
 }
 
+function revisarArbol(estado, donde) {
+  const nodos = medir(estado.arbol);
+  const contar = (x) => (x ? 1 + contar(x[1]) + contar(x[2]) : 0);
+  assert.equal(Object.keys(nodos).length, contar(estado.arbol), `${donde}: dato repetido`);
+  const nombrados = [estado.activo ?? [], estado.via ?? [], estado.baja ?? [], estado.nulos ?? [], Object.keys(estado.fichas ?? {}), Object.values(estado.punteros ?? {}), estado.salida ?? []].flat();
+  for (const d of nombrados) assert.ok(nodos[d], `${donde}: no existe ${d}`);
+  // Una rama solo se puede resaltar si el nodo tiene padre; un hueco, si falta un hijo.
+  for (const d of [...(estado.via ?? []), ...(estado.baja ?? [])]) assert.ok(nodos[d].padre, `${donde}: ${d} no tiene padre`);
+  for (const d of estado.nulos ?? []) assert.ok(nodos[d].izquierdo === null || nodos[d].derecho === null, `${donde}: ${d}`);
+}
+
 function revisarEstado(l, estado, donde) {
+  if (l.escena === 'arbol') { revisarArbol(estado, donde); return; }
   if (l.escena === 'cola') { revisarCola(estado, donde); return; }
   if (l.escena === 'tabla') { revisarTabla(estado, donde); return; }
   if (l.escena === 'pila') {
@@ -178,7 +192,7 @@ for (const [id, lista] of Object.entries(ejercicios)) {
     test(`${id}: «${p.titulo}» acepta la predicción correcta y explica las demás`, () => {
       const buena = p.tipo === 'marcar' ? p.items.flatMap((x, i) => (x.va ? [i] : [])) : p.items.map((x) => x.correcta);
       assert.equal(revisarPrediccion(p, buena).bien, true);
-      if (p.dibujo) revisarTabla(p.dibujo(buena, true), p.titulo);
+      if (p.dibujo) (lecciones.find((l) => l.id === id).escena === 'arbol' ? revisarArbol : revisarTabla)(p.dibujo(buena, true), p.titulo);
       p.items.forEach((x, i) => {
         const mala = p.tipo === 'marcar' ? (buena.includes(i) ? buena.filter((k) => k !== i) : [...buena, i]) : buena.map((v, k) => (k === i ? (v + 1) % p.opciones.length : v));
         const v = revisarPrediccion(p, mala);
@@ -246,4 +260,42 @@ test('el intérprete reconoce los fallos con arreglos', () => {
   const fallo = (lineas) => juzgarTabla(lineas, [{ args: { c: 15 } }]).fallo?.tipo;
   assert.equal(fallo(['casillas[-1] = c;']), 'limites');
   assert.equal(fallo(['boolean x = casillas[0] == c;']), 'nulo');
+});
+
+/* Árboles: lo que dicen las lecciones contra lo que ejecuta el código */
+const hastaElFin = (p, elegido) => {
+  p.elegir(elegido);
+  let r;
+  while (!p.terminada()) r = p.ejecutar('linea');
+  return r.estado;
+};
+test('recorridos: el código visita los nodos en el orden de la lección', () => {
+  const p = practicas.recorridos(codigoDe({ java: 'RecorridosArbol' }));
+  for (const [nombre, orden] of Object.entries(ORDENES)) {
+    assert.deepEqual(hastaElFin(p, nombre).salida, orden, nombre);
+    p.elegir(nombre);
+    const visitas = [];
+    while (!p.terminada()) visitas.push(p.ejecutar('nodo').estado.salida.length);
+    assert.deepEqual([...new Set(visitas)], orden.map((_, i) => i + 1), nombre);
+  }
+});
+test('ancestro y altura: las fichas de la lección son las que devuelve el código', () => {
+  const paso = (id, i) => lecciones.find((l) => l.id === id).pasos[i].estado.fichas;
+  const cruces = practicas.ancestro(codigoDe({ java: 'AncestroComun' }));
+  assert.deepEqual(hastaElFin(cruces, 'Lobos y Zorros').fichas, paso('ancestro', 6));
+  assert.equal(hastaElFin(cruces, 'Cuartos y Zorros').fichas.Final, 'Cuartos');
+  assert.equal(hastaElFin(cruces, 'Pumas y Osos').fichas.Final, 'Final');
+  const medidas = practicas.altura(codigoDe({ java: 'MedidasArbol' }));
+  assert.deepEqual(hastaElFin(medidas, 'altura de la llave').fichas, paso('altura', 2));
+  assert.deepEqual(hastaElFin(medidas, 'altura en fila').fichas, paso('altura', 7));
+  assert.equal(hastaElFin(medidas, 'profundidad de Zorros').fichas.Final, 3);
+  assert.equal(hastaElFin(medidas, 'profundidad de Osos').fichas.Final, 2);
+});
+test('árbol binario: contar y buscar dicen lo mismo que la lección', () => {
+  const p = practicas.arboles(codigoDe({ java: 'ArbolBinario' }));
+  assert.equal(p.ejecutar('agregar', 'Pumas').fallo, true);
+  for (const d of ['Lobos', 'Cuartos', 'Pumas', 'Zorros', 'Osos', 'Linces']) assert.match(p.ejecutar('agregar', d).texto, /true/);
+  assert.match(p.ejecutar('size').texto, /devuelve 9/);
+  const pasos = lecciones.find((l) => l.id === 'arboles').pasos;
+  assert.deepEqual(p.ejecutar('contiene', 'Osos').estado.fichas, pasos[7].estado.fichas);
 });

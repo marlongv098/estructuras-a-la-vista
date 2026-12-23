@@ -1,3 +1,4 @@
+import { crearEscenaArbol, describirArbol, pintarEspera, pintarLlamadas, pintarLlave } from './arbol.js';
 import { crearEscenaPila } from './pila.js';
 import { crearEscenaLista, describirLista } from './lista.js';
 import { pintarDibujo, pintarFormula } from './dibujo.js';
@@ -10,6 +11,12 @@ const FORMULA = { pie: 'La fórmula', pintar: pintarFormula };
 const CAFETERIA = { pie: 'La cafetería', pintar: pintarCafeteria };
 const CASILLEROS = { pie: 'Los casilleros', pintar: pintarCasilleros };
 const CUADERNO = { pie: 'El cuaderno', pintar: pintarCuaderno };
+
+const ARBOL = {
+  llave: { pie: 'La llave', pintar: pintarLlave },
+  llamadas: { pie: 'Llamadas abiertas', pintar: pintarLlamadas },
+  espera: { pie: 'La cola', pintar: pintarEspera },
+};
 
 // Cada tipo de escena: el diagrama, el dibujo que lo acompaña, su descripción
 // y las variables que se pueden leer en un estado.
@@ -37,6 +44,16 @@ export const ESCENAS = {
     compania: () => CAFETERIA,
     describir: describirCola,
     variables: (e) => [...Object.entries(e.vars).map(([n, v]) => [n, String(v)]), ['elementos.length', String(e.tablas[0].casillas.length)]],
+  },
+  arbol: {
+    crear: crearEscenaArbol,
+    compania: (cual = 'llave') => ARBOL[cual],
+    describir: describirArbol,
+    variables: (e) => [
+      ...Object.entries(e.punteros ?? {}).map(([n, d]) => [n, String(d)]),
+      ...Object.entries(e.vars ?? {}).map(([n, v]) => [n, String(v)]),
+      ...(e.salida ? [['salida', e.salida.join(', ') || 'vacía']] : []),
+    ],
   },
   tabla: {
     crear: crearEscenaTabla,

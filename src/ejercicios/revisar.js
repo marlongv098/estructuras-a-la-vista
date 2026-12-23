@@ -1,6 +1,7 @@
 import { juzgar } from '../practicas/memoria.js';
 import { juzgarTabla } from '../practicas/memoria-tabla.js';
 import { juzgarCola } from '../practicas/memoria-cola.js';
+import { juzgarArbol } from '../practicas/memoria-arbol.js';
 import { juzgarPilas } from '../practicas/memoria-pila.js';
 
 /** Código que resulta de las decisiones del estudiante (o de la solución). */
@@ -33,6 +34,7 @@ export function explicar(r) {
   const { caso } = r;
   if (caso.cola) return explicarCola(r);
   if (caso.pilas) return explicarPilas(r);
+  if (caso.arbol) return explicarArbol(r);
   if (!caso.lista) return explicarTabla(r);
   const args = Object.entries(caso.args ?? {}).filter(([k]) => k !== 'dato').map(([k, v]) => ` y ${k} = ${v}`).join('');
   const con = caso.lista.length ? `Con la lista ${listar(caso.lista)}${args}` : 'Con la lista vacía';
@@ -78,7 +80,16 @@ function explicarPilas({ caso, fallo, queda, devuelve }) {
   return `${con}, devuelve ${devuelve}. Debería devolver ${caso.devuelve}.`;
 }
 
-const JUECES = { tabla: juzgarTabla, pila: juzgarPilas, cola: juzgarCola };
+function explicarArbol({ caso, fallo, queda, devuelve }) {
+  if (fallo?.tipo === 'desborda') return `${caso.con} hay StackOverflowError: ${fallo.message}.`;
+  if (fallo?.tipo === 'infinito') return `${caso.con}, el ciclo no termina nunca.`;
+  if (fallo?.tipo === 'nulo') return `${caso.con} hay NullPointerException: ${fallo.message}.`;
+  if (fallo) return `${caso.con} hay un error: ${fallo.message}.`;
+  if (caso.queda && JSON.stringify(queda) !== JSON.stringify(caso.queda)) return `${caso.con}, el orden es ${listar(queda)}. Debería ser ${listar(caso.queda)}.`;
+  return `${caso.con}, devuelve ${devuelve}. Debería devolver ${caso.devuelve}.`;
+}
+
+const JUECES = { tabla: juzgarTabla, pila: juzgarPilas, cola: juzgarCola, arbol: juzgarArbol };
 export const revisar = (p, r) => (JUECES[p.banco] ?? juzgar)(armar(p, r), p.casos);
 
 /** Revisa una predicción y explica la primera respuesta que no coincide. */
@@ -87,6 +98,6 @@ export function revisarPrediccion(p, valor) {
   const mal = p.items.findIndex((x, i) => !buena(x, i));
   if (mal < 0) return { bien: true, aviso: `Correcto. ${p.exito}` };
   const x = p.items[mal];
-  const nombre = /[?]$/.test(x.texto) ? `«${x.texto}»` : `El ${x.texto}`;
+  const nombre = /[? ]/.test(x.texto) ? `«${x.texto}»` : `El ${x.texto}`;
   return { bien: false, mal, aviso: `${nombre} no está bien: ${x.porque}.` };
 }

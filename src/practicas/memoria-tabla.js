@@ -22,18 +22,21 @@ export const leerCasillas = (casillas) => casillas.map((c) => {
 /**
  * Un objeto de una clase del libro. Sus métodos se ejecutan desde el código
  * Java que se muestra: `llamar` da el resultado y `entrar`, los pasos.
- * `lineas` acumula las que se ejecutaron, menos las de `sinResaltar`, y `rastro`, las casillas que revisó `i`.
+ * `lineas` acumula las que se ejecutaron, menos las de `sinResaltar`; `rastro`, las casillas que revisó `i`;
+ * `llamadas`, las variables de los métodos que no han terminado, y `visitas`, los nodos que recibió cada uno.
  */
-export function crearObjeto(java, clase, campos, { sinResaltar = [] } = {}) {
-  const objeto = { campos, lineas: new Set(), rastro: [] };
+export function crearObjeto(java, clase, campos, { sinResaltar = [], crear = crearNodo, profundo = false } = {}) {
+  const objeto = { campos, lineas: new Set(), rastro: [], llamadas: [], visitas: [] };
   objeto.entrar = function* entrar(nombre, args) {
     const [a, b] = rangoMetodo(java, `${clase}.${nombre}`);
     const parametros = [...java[a].match(/\((.*)\)/)[1].matchAll(/(\w+)(?:,|$)/g)].map((m) => m[1]);
     const locales = Object.fromEntries(parametros.map((p, i) => [p, args[i]]));
-    const pasos = ejecutar(java.slice(a, b + 1), { campos, locales, crear: crearNodo, llamar: objeto.llamar, entrar: objeto.entrar });
+    const pasos = ejecutar(java.slice(a, b + 1), { campos, locales, profundo, crear, llamar: objeto.llamar, entrar: objeto.entrar });
+    objeto.llamadas.push(locales);
+    if (locales.nodo) objeto.visitas.push(locales.nodo);
     for (;;) {
       const { done, value } = pasos.next();
-      if (done) return value?.valor;
+      if (done) { objeto.llamadas.pop(); return value?.valor; }
       if (!value.locales) {
         Object.assign(value, { linea: a + value.linea, locales, metodo: nombre });
         if (!sinResaltar.includes(nombre)) objeto.lineas.add(value.linea);

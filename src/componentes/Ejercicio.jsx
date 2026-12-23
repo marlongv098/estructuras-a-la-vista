@@ -110,7 +110,7 @@ function PredecirSalida({ p, r, cambiar }) {
 }
 function Asignar({ p, r, cambiar }) {
   return (
-    <ul className={`asignar${p.opciones.length < 4 ? ' larga' : ''}`}>
+    <ul className={`asignar${p.ancha ? ' larga ancha' : p.opciones.length < 4 ? ' larga' : ''}`}>
       {p.items.map((x, i) => (
         <li key={x.texto} className={r.mal === i ? 'mal' : undefined}>
           <span id={`item-${i}`}>{x.texto}</span>

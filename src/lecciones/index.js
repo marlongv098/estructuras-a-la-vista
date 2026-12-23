@@ -9,6 +9,10 @@ import { tablaHash } from './tabla-hash.js';
 import { colisiones } from './colisiones.js';
 import { redimensionar } from './redimensionar.js';
 import { mapas } from './mapas.js';
+import { arboles } from './arboles.js';
+import { recorridos } from './recorridos.js';
+import { ancestro } from './ancestro.js';
+import { altura } from './altura.js';
 
 // Para agregar una lección: crear su archivo de datos, su práctica y sumarla aquí.
-export const lecciones = [pilas, listasSimples, listasDobles, listasCirculares, invertir, propiedades, tablaHash, colisiones, redimensionar, mapas, colas];
+export const lecciones = [pilas, listasSimples, listasDobles, listasCirculares, invertir, propiedades, tablaHash, colisiones, redimensionar, mapas, colas, arboles, recorridos, ancestro, altura];

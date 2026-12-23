@@ -17,4 +17,13 @@ export const libro = [
     { titulo: 'Pilas', leccion: 'pilas' },
     { titulo: 'Colas', leccion: 'colas' },
   ] },
+  { titulo: 'Árboles', secciones: [
+    { titulo: 'Árboles binarios', leccion: 'arboles' },
+    { titulo: 'Recorridos', leccion: 'recorridos' },
+    { titulo: 'Ancestro común', leccion: 'ancestro' },
+    { titulo: 'Profundidad y altura', leccion: 'altura' },
+    { titulo: 'ABB: agregar, eliminar y buscar' },
+    { titulo: 'Árbol AVL' },
+    { titulo: 'AVL: agregar, eliminar y buscar' },
+  ] },
 ];

@@ -7,6 +7,8 @@ Libro interactivo de estructuras de datos en español, con diagramas que se muev
 | 1. Lista enlazada | Simple, doble, circular, invertir una lista, otras propiedades | Escrito |
 | 2. Hashing | Tabla hash, colisiones, redimensionar y rehashear, conjuntos y mapas | Escrito |
 | 3. Pilas y colas | Pilas, colas | Escrito |
+| 4. Árboles | Árboles binarios, recorridos, ancestro común, profundidad y altura | Escrito |
+| | ABB, árbol AVL y sus métodos | Pendiente |
 
 Cada sección trae pasos, práctica libre, dos ejercicios y tres preguntas. Casi todos los ejercicios ejecutan el código que arma el estudiante y muestran en el diagrama lo que produjo.
 

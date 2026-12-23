@@ -8,7 +8,7 @@ export function Variables({ tipo, estado }) {
       <h2>Variables</h2>
       {pares.length
         ? <dl>{pares.map(([n, v]) => <div key={n}><dt><code>{n}</code></dt><dd className={v === 'null' ? 'nula' : undefined}>{v}</dd></div>)}</dl>
-        : <p>La lista está vacía.</p>}
+        : <p>{tipo === 'arbol' ? 'En este paso no hay variables del método.' : 'La lista está vacía.'}</p>}
     </section>
   );
 }
