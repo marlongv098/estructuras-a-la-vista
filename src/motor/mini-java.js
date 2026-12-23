@@ -190,15 +190,18 @@ const ASIGNA = /^(?:((?:Nodo(?:<[^>]*>)?|(?:Queue|Deque)<Nodo<\w+>>|int|boolean|
 
 /** Argumentos sin llamadas ni comas por dentro. */
 const lista = (texto) => (texto ? texto.split(', ').map(expresion) : []);
+/** Si la expresión es solo una llamada a un método de la clase, la separa para poder entrar en ella. */
+function llamadaPropia(texto) {
+  const m = texto.match(/^(\w+)\(([^()]*)\)$/);
+  return m && { nombre: m[1], args: lista(m[2]) };
+}
 
 function asignacion(l, linea) {
   const m = l.match(ASIGNA);
   if (!m) return null;
   const [, tipo, lugar, casilla, valor] = m;
   const paso = { tipo: 'asigna', linea, declara: Boolean(tipo), lugar, valor: expresion(valor) };
-  // Una llamada a un método de la misma clase, para poder entrar en ella.
-  const propia = valor.match(/^(\w+)\(([^()]*)\)$/);
-  if (propia) paso.propia = { nombre: propia[1], args: lista(propia[2]) };
+  paso.propia = llamadaPropia(valor);
   if (casilla) return { ...paso, arreglo: expresion(lugar), casilla: expresion(casilla) };
   const partes = lugar.split('.');
   const campo = partes.pop();
@@ -236,7 +239,7 @@ function bloque(lineas, i) {
       }
       salida.push(paso);
     } else {
-      if ((m = l.match(/^return ?(.*);$/))) salida.push({ tipo: 'return', linea: i, valor: m[1] ? expresion(m[1]) : null });
+      if ((m = l.match(/^return ?(.*);$/))) salida.push({ tipo: 'return', linea: i, valor: m[1] ? expresion(m[1]) : null, propia: llamadaPropia(m[1]) });
       else if ((m = l.match(/^(\w+)(\+\+|--);$/))) salida.push({ tipo: 'cuenta', linea: i, nombre: m[1], suma: m[2] === '++' ? 1 : -1 });
       else if ((m = asignacion(l, i))) salida.push(m);
       else if ((m = l.match(/^throw new (\w+)\((.*)\);$/))) salida.push({ tipo: 'lanza', linea: i, clase: m[1], mensaje: m[2] });
@@ -255,7 +258,13 @@ function decir(v) {
 }
 
 /** Paso que anuncia la entrada a un método. Las listas no se nombran: siempre es la misma. */
-const llamada = (linea, nombre, args) => ({ linea, texto: `Llama a ${nombre}(${args.filter((a) => !a?.datos).map(decir).join(', ')})` });
+const llamada = (linea, nombre, args) => ({ linea, texto: `Llama a ${nombre}(${args.filter((a) => !a?.datos).map(decir).join(', ')})`, llama: { nombre, args } });
+
+function* entrarEn(p, e) {
+  const args = p.propia.args.map((a) => a.leer(e));
+  yield llamada(p.linea, p.propia.nombre, args);
+  return yield* e.entrar(p.propia.nombre, args);
+}
 
 function* correr(pasos, e, dentro = false) {
   const propias = [];
@@ -307,7 +316,9 @@ function* correr(pasos, e, dentro = false) {
         const r = yield* correr(si ? p.cuerpo : p.sino, e, true);
         if (r) return r;
       } else if (p.tipo === 'return') {
-        const valor = p.valor ? p.valor.leer(e) : undefined;
+        let valor;
+        if (p.propia && e.profundo) valor = yield* entrarEn(p, e);
+        else if (p.valor) valor = p.valor.leer(e);
         yield { linea: p.linea, texto: valor === undefined ? 'Termina' : `Devuelve ${decir(valor)}`, devuelve: valor };
         return { valor };
       } else if (p.tipo === 'cuenta') {
@@ -316,11 +327,8 @@ function* correr(pasos, e, dentro = false) {
         yield { linea: p.linea, texto: `${p.nombre} = ${donde[p.nombre]}` };
       } else {
         let valor;
-        if (p.propia && e.profundo) {
-          const args = p.propia.args.map((a) => a.leer(e));
-          yield llamada(p.linea, p.propia.nombre, args);
-          valor = yield* e.entrar(p.propia.nombre, args);
-        } else valor = p.valor.leer(e);
+        if (p.propia && e.profundo) valor = yield* entrarEn(p, e);
+        else valor = p.valor.leer(e);
         let { lugar } = p;
         if (p.arreglo) {
           const arreglo = p.arreglo.leer(e);
@@ -354,7 +362,7 @@ function contar(e) {
  * { campos, locales, crear(dato) }. Si el método llama a otros de su clase, el
  * entorno trae llamar(nombre, args), que da el resultado, y entrar(nombre, args),
  * que entrega sus pasos. Con `profundo: true` también se entra, paso a paso, en
- * las llamadas cuyo resultado se guarda en una variable. Devuelve un generador que entrega
+ * las llamadas cuyo resultado se guarda o se devuelve. Devuelve un generador que entrega
  * { linea, texto } después de cada línea.
  */
 export function ejecutar(lineas, entorno) {

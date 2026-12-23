@@ -1,4 +1,4 @@
-import { crearEscenaArbol, describirArbol, pintarEspera, pintarLlamadas, pintarLlave } from './arbol.js';
+import { crearEscenaArbol, describirArbol, pintarEspera, pintarLlamadas, pintarLlave, pintarOrden } from './arbol.js';
 import { crearEscenaPila } from './pila.js';
 import { crearEscenaLista, describirLista } from './lista.js';
 import { pintarDibujo, pintarFormula } from './dibujo.js';
@@ -16,6 +16,7 @@ const ARBOL = {
   llave: { pie: 'La llave', pintar: pintarLlave },
   llamadas: { pie: 'Llamadas abiertas', pintar: pintarLlamadas },
   espera: { pie: 'La cola', pintar: pintarEspera },
+  orden: { pie: 'En inorden', pintar: pintarOrden },
 };
 
 // Cada tipo de escena: el diagrama, el dibujo que lo acompaña, su descripción

@@ -2,5 +2,6 @@ import { ejercicios as listas } from './capitulo-1.js';
 import { ejercicios as hashing } from './capitulo-2.js';
 import { ejercicios as pilas } from './capitulo-3.js';
 import { ejercicios as arboles } from './capitulo-4.js';
+import { ejercicios as busqueda } from './capitulo-4-busqueda.js';
 
-export const ejercicios = { ...listas, ...hashing, ...pilas, ...arboles };
+export const ejercicios = { ...listas, ...hashing, ...pilas, ...arboles, ...busqueda };

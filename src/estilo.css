@@ -104,7 +104,7 @@ progress::-webkit-progress-bar{background:var(--linea)}progress::-webkit-progres
 .aviso text{fill:#f1f2ee;font-size:17px;font-family:'Atkinson Mono',monospace}
 
 .rama{fill:none;stroke:light-dark(#23282b,#aeb6b7);stroke-width:2.6}.rama.viva{stroke:var(--vivo);stroke-width:7}.rama.baja{stroke:var(--tinta);stroke-width:5;stroke-dasharray:3 8;stroke-linecap:round}
-.arbol .bloque text{font-size:18px}.ficha rect{fill:var(--acento);stroke:var(--trazo);stroke-width:1.5}.ficha text{fill:var(--sobre-acento);font-size:16px;font-weight:800}
+.arbol .bloque text{font-size:18px}.ficha rect{fill:var(--acento);stroke:var(--trazo);stroke-width:1.5}.ficha text{fill:var(--sobre-acento);font-size:16px;font-weight:800}.ficha.mal rect{fill:#b3201b}.ficha.mal text{fill:#fff}
 
 #dibujo :is(rect,circle,path){stroke:#1b2022;stroke-width:1.8;stroke-linejoin:round}
 #dibujo text{font:700 11px Atkinson,sans-serif;fill:#1b2022}

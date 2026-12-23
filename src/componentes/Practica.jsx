@@ -28,7 +28,7 @@ export function ControlesPractica({ practica: p, onCambio }) {
   };
   return (
     <div className="tira">
-      {motor.modos && <div className="fichas" role="group" aria-label="Tipo de tabla">
+      {motor.modos && <div className="fichas" role="group" aria-label={motor.rotuloModos ?? 'Tipo de tabla'}>
         {motor.modos.map((m) => <button key={m} id={`modo-${m}`} onClick={() => { motor.cambiarModo(m); reiniciar(); }} aria-pressed={m === motor.modo}>{m}</button>)}
       </div>}
       {motor.opciones.length > 0 && <div className="fichas" role="group" aria-label="Elemento">

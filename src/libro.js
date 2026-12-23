@@ -22,8 +22,8 @@ export const libro = [
     { titulo: 'Recorridos', leccion: 'recorridos' },
     { titulo: 'Ancestro común', leccion: 'ancestro' },
     { titulo: 'Profundidad y altura', leccion: 'altura' },
-    { titulo: 'ABB: agregar, eliminar y buscar' },
-    { titulo: 'Árbol AVL' },
-    { titulo: 'AVL: agregar, eliminar y buscar' },
+    { titulo: 'ABB: agregar, eliminar y buscar', leccion: 'abb' },
+    { titulo: 'Árbol AVL', leccion: 'avl' },
+    { titulo: 'AVL: agregar, eliminar y buscar', leccion: 'metodosavl' },
   ] },
 ];

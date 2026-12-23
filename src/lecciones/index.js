@@ -13,6 +13,9 @@ import { arboles } from './arboles.js';
 import { recorridos } from './recorridos.js';
 import { ancestro } from './ancestro.js';
 import { altura } from './altura.js';
+import { abb } from './abb.js';
+import { avl } from './avl.js';
+import { metodosAvl } from './metodos-avl.js';
 
 // Para agregar una lección: crear su archivo de datos, su práctica y sumarla aquí.
-export const lecciones = [pilas, listasSimples, listasDobles, listasCirculares, invertir, propiedades, tablaHash, colisiones, redimensionar, mapas, colas, arboles, recorridos, ancestro, altura];
+export const lecciones = [pilas, listasSimples, listasDobles, listasCirculares, invertir, propiedades, tablaHash, colisiones, redimensionar, mapas, colas, arboles, recorridos, ancestro, altura, abb, avl, metodosAvl];

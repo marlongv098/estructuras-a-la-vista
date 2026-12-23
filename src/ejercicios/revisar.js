@@ -1,7 +1,7 @@
 import { juzgar } from '../practicas/memoria.js';
 import { juzgarTabla } from '../practicas/memoria-tabla.js';
 import { juzgarCola } from '../practicas/memoria-cola.js';
-import { juzgarArbol } from '../practicas/memoria-arbol.js';
+import { escribir, juzgarArbol } from '../practicas/memoria-arbol.js';
 import { juzgarPilas } from '../practicas/memoria-pila.js';
 
 /** Código que resulta de las decisiones del estudiante (o de la solución). */
@@ -80,11 +80,14 @@ function explicarPilas({ caso, fallo, queda, devuelve }) {
   return `${con}, devuelve ${devuelve}. Debería devolver ${caso.devuelve}.`;
 }
 
-function explicarArbol({ caso, fallo, queda, devuelve }) {
+function explicarArbol({ caso, fallo, queda, devuelve, forma, alturas }) {
   if (fallo?.tipo === 'desborda') return `${caso.con} hay StackOverflowError: ${fallo.message}.`;
   if (fallo?.tipo === 'infinito') return `${caso.con}, el ciclo no termina nunca.`;
   if (fallo?.tipo === 'nulo') return `${caso.con} hay NullPointerException: ${fallo.message}.`;
+  if (fallo?.tipo === 'compila') return `No compila: ${fallo.message}.`;
   if (fallo) return `${caso.con} hay un error: ${fallo.message}.`;
+  if (caso.forma && JSON.stringify(forma) !== JSON.stringify(caso.forma)) return `${caso.con}, queda ${escribir(forma)}. Debería quedar ${escribir(caso.forma)}.`;
+  if (!alturas) return `${caso.con} los nodos quedan en su lugar, pero alguna altura guardada está mal.`;
   if (caso.queda && JSON.stringify(queda) !== JSON.stringify(caso.queda)) return `${caso.con}, el orden es ${listar(queda)}. Debería ser ${listar(caso.queda)}.`;
   return `${caso.con}, devuelve ${devuelve}. Debería devolver ${caso.devuelve}.`;
 }

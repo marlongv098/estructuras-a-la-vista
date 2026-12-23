@@ -12,7 +12,10 @@ import { probar } from '../src/practicas/memoria.js';
 import { camposTabla, crearObjeto, juzgarTabla } from '../src/practicas/memoria-tabla.js';
 import { enOrden } from '../src/escenas/cola.js';
 import { recorrer } from '../src/escenas/lista.js';
-import { medir } from '../src/escenas/arbol.js';
+import { conFactores, medir } from '../src/escenas/arbol.js';
+import { GIROS } from '../src/lecciones/avl.js';
+import { HISTORIA } from '../src/lecciones/metodos-avl.js';
+import { crearNodoArbol, leerArbol, plantar } from '../src/practicas/memoria-arbol.js';
 import { ORDENES } from '../src/lecciones/recorridos.js';
 import { proyectar } from '../src/motor/proyeccion.js';
 import { enRuta } from '../src/motor/animacion.js';
@@ -54,8 +57,8 @@ function revisarArbol(estado, donde) {
   const nodos = medir(estado.arbol);
   const contar = (x) => (x ? 1 + contar(x[1]) + contar(x[2]) : 0);
   assert.equal(Object.keys(nodos).length, contar(estado.arbol), `${donde}: dato repetido`);
-  const nombrados = [estado.activo ?? [], estado.via ?? [], estado.baja ?? [], estado.nulos ?? [], Object.keys(estado.fichas ?? {}), Object.values(estado.punteros ?? {}), estado.salida ?? []].flat();
-  for (const d of nombrados) assert.ok(nodos[d], `${donde}: no existe ${d}`);
+  const nombrados = [estado.malas ?? [], estado.activo ?? [], estado.via ?? [], estado.baja ?? [], estado.nulos ?? [], Object.keys(estado.fichas ?? {}), Object.values(estado.punteros ?? {}), estado.salida ?? []].flat();
+  for (const d of nombrados.filter((x) => x !== null)) assert.ok(nodos[d], `${donde}: no existe ${d}`);
   // Una rama solo se puede resaltar si el nodo tiene padre; un hueco, si falta un hijo.
   for (const d of [...(estado.via ?? []), ...(estado.baja ?? [])]) assert.ok(nodos[d].padre, `${donde}: ${d} no tiene padre`);
   for (const d of estado.nulos ?? []) assert.ok(nodos[d].izquierdo === null || nodos[d].derecho === null, `${donde}: ${d}`);
@@ -298,4 +301,73 @@ test('árbol binario: contar y buscar dicen lo mismo que la lección', () => {
   assert.match(p.ejecutar('size').texto, /devuelve 9/);
   const pasos = lecciones.find((l) => l.id === 'arboles').pasos;
   assert.deepEqual(p.ejecutar('contiene', 'Osos').estado.fichas, pasos[7].estado.fichas);
+});
+
+/* ABB y AVL: las clases de Java, ejecutadas por el intérprete, contra un Set */
+const deBusqueda = (clase, arbol = null) => {
+  const java = codigoDe({ java: clase === 'ArbolAVL' ? ['ArbolAVL', 'RotacionesAVL'] : clase });
+  return crearObjeto(java, clase, { raiz: plantar(arbol) }, { crear: crearNodoArbol, profundo: true });
+};
+const enInorden = (arbol) => Object.entries(medir(arbol)).sort(([, a], [, b]) => a.puesto - b.puesto).map(([d]) => Number(d));
+for (const clase of ['ArbolBusqueda', 'ArbolAVL']) {
+  test(`${clase}: conserva el orden${clase === 'ArbolAVL' ? ' y el equilibrio' : ''} con operaciones al azar`, () => {
+    const a = deBusqueda(clase);
+    const esperado = new Set();
+    let semilla = 5;
+    const azar = (n) => { semilla = (semilla * 1103515245 + 12345) % 2147483648; return Math.floor(semilla / 65536) % n; };
+    for (let k = 0; k < 600; k++) {
+      const d = azar(40);
+      if (azar(2)) { a.llamar('agregar', [d]); esperado.add(d); } else { a.llamar('eliminar', [d]); esperado.delete(d); }
+      const arbol = leerArbol(a.campos.raiz);
+      assert.deepEqual(enInorden(arbol), [...esperado].sort((x, y) => x - y));
+      if (clase === 'ArbolAVL') assert.deepEqual(conFactores(arbol).malas, []);
+      const x = azar(40);
+      assert.equal(a.llamar('buscar', [x]), esperado.has(x));
+    }
+  });
+}
+test('ABB: cada paso de la lección es lo que hace el código', () => {
+  const pasos = lecciones.find((l) => l.id === 'abb').pasos.map((p) => p.estado.arbol);
+  const a = deBusqueda('ArbolBusqueda', pasos[0]);
+  for (const [op, dato, paso] of [['agregar', 45, 4], ['eliminar', 20, 5], ['eliminar', 30, 6], ['eliminar', 50, 7]]) {
+    a.llamar(op, [dato]);
+    assert.deepEqual(leerArbol(a.campos.raiz), pasos[paso - 1], `${op}(${dato})`);
+  }
+  const fila = deBusqueda('ArbolBusqueda');
+  for (const d of [20, 30, 40, 50]) fila.llamar('agregar', [d]);
+  assert.deepEqual(leerArbol(fila.campos.raiz), pasos[8]);
+});
+test('AVL: las rotaciones y los métodos dejan los árboles de la lección', () => {
+  const r = crearObjeto(codigoDe({ java: 'RotacionesAVL' }), 'RotacionesAVL', {}, { crear: crearNodoArbol });
+  for (const [antes, despues] of GIROS) assert.deepEqual(leerArbol(r.llamar('equilibrar', [plantar(antes)])), despues);
+  const a = deBusqueda('ArbolAVL', HISTORIA.INICIO);
+  for (const [op, dato, queda] of [['agregar', 30, 'CON_30'], ['agregar', 40, 'LISTO'], ['eliminar', 70, 'FINAL']]) {
+    a.llamar(op, [dato]);
+    assert.deepEqual(leerArbol(a.campos.raiz), HISTORIA[queda], `${op}(${dato})`);
+  }
+});
+test('AVL: la práctica se detiene antes de cada rotación', () => {
+  const p = practicas.metodosavl(codigoDe({ java: ['ArbolAVL', 'RotacionesAVL'] }));
+  p.ejecutar('agregar', 30);
+  assert.match(p.ejecutar('agregar', 40).texto, /falta rotarIzquierda\(30\)/);
+  assert.equal(p.puede('buscar'), false);
+  const pasos = lecciones.find((l) => l.id === 'metodosavl').pasos;
+  assert.deepEqual(p.estado().fichas, pasos[2].estado.fichas);
+  assert.match(p.ejecutar('rotar').texto, /falta rotarDerecha\(50\)/);
+  assert.deepEqual(p.estado().arbol, pasos[3].estado.arbol);
+  assert.deepEqual(p.ejecutar('rotar').estado.arbol, pasos[4].estado.arbol);
+  assert.equal(p.puede('buscar'), true);
+});
+test('AVL: respuestas de las preguntas', () => {
+  const a = deBusqueda('ArbolAVL');
+  for (const d of [10, 20, 30, 40, 50, 60, 70]) a.llamar('agregar', [d]);
+  assert.equal(a.campos.raiz.dato, 40);
+  const p = practicas.avl(codigoDe({ java: 'RotacionesAVL' }));
+  p.cambiarModo('En zigzag');
+  p.reiniciar();
+  assert.match(p.ejecutar('rotarDerecha', 60).texto, /en rojo/);
+  p.reiniciar();
+  p.ejecutar('rotarIzquierda', 30);
+  assert.match(p.ejecutar('rotarDerecha', 60).texto, /equilibrado/);
+  assert.equal(p.ejecutar('rotarDerecha', 20).fallo, true);
 });

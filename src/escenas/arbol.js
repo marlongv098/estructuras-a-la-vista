@@ -13,15 +13,17 @@ export const LLAVE = rama('Final',
 /** Cuatro nodos, uno debajo del otro: la peor altura posible. */
 export const EN_FILA = rama('Final', rama('Semi 1', rama('Cuartos', rama('Pumas'))));
 
+const nombre = (x) => (x ? String(x[0]) : null);
+
 /** Cada nodo con su padre, sus hijos, su nivel y su puesto de izquierda a derecha. */
 export function medir(arbol) {
   const nodos = {};
   let puesto = 0;
   (function ir(x, nivel, padre) {
     if (!x) return;
-    ir(x[1], nivel + 1, x[0]);
-    nodos[x[0]] = { padre, izquierdo: x[1]?.[0] ?? null, derecho: x[2]?.[0] ?? null, nivel, puesto: puesto++ };
-    ir(x[2], nivel + 1, x[0]);
+    ir(x[1], nivel + 1, nombre(x));
+    nodos[x[0]] = { padre, izquierdo: nombre(x[1]), derecho: nombre(x[2]), nivel, puesto: puesto++ };
+    ir(x[2], nivel + 1, nombre(x));
   })(arbol, 0, null);
   return nodos;
 }
@@ -29,8 +31,16 @@ export function medir(arbol) {
 /** Datos desde un nodo hasta la raíz. */
 export function camino(nodos, dato) {
   const r = [];
-  for (let n = dato; n !== null; n = nodos[n].padre) r.push(n);
+  for (let n = String(dato); n !== null; n = nodos[n].padre) r.push(n);
   return r;
+}
+
+const alto = (x) => (x ? 1 + Math.max(alto(x[1]), alto(x[2])) : -1);
+/** Un árbol con el factor de equilibrio de cada nodo; los que pasan de 1 o −1 van en `malas`. */
+export function conFactores(arbol, mas = {}) {
+  const fichas = {};
+  (function ir(x) { if (x) { fichas[x[0]] = alto(x[1]) - alto(x[2]); ir(x[1]); ir(x[2]); } })(arbol);
+  return { arbol, compania: 'orden', fichas, malas: Object.keys(fichas).filter((d) => Math.abs(fichas[d]) > 1), ...mas };
 }
 
 /** Fichas 1, 2, 3… sobre los nodos, en el orden en que se visitan. */
@@ -61,6 +71,7 @@ const n1 = (n) => n.toFixed(1);
  *   via?        nodos cuya rama hacia el padre se resalta
  *   baja?       nodos cuya rama hacia el padre se dibuja punteada
  *   fichas?     { dato: texto corto } sobre el nodo
+ *   malas?      nodos cuya ficha va en rojo
  *   punteros?   { nombre: dato }
  *   nulos?      nodos a los que se les dibujan los hijos que faltan
  */
@@ -79,10 +90,16 @@ export function crearEscenaArbol(svg, leccion = {}) {
 
   function encuadrar({ columnas = leccion.columnas ?? 9, filas = leccion.filas ?? 4 } = {}) {
     paso = columnas > 7 ? 76 : 88;
-    const ancho = Math.max((columnas - 1) * paso + 190, 620);
-    svg.setAttribute('viewBox', `${-ancho / 2} -112 ${ancho} ${(filas - 1) * PISO + 226}`);
+    marco = { ancho: Math.max((columnas - 1) * paso + 190, 620), filas };
   }
+  let marco;
   encuadrar();
+  /** Un árbol más hondo de lo previsto agranda el cuadro; si la raíz queda a la derecha, deja libre la esquina del dibujo. */
+  function enmarcar(niveles, raizX) {
+    const filas = Math.max(marco.filas, niveles);
+    const techo = raizX > marco.ancho * 0.12 ? 240 : 112;
+    svg.setAttribute('viewBox', `${-marco.ancho / 2} ${-techo} ${marco.ancho} ${(filas - 1) * PISO + 114 + techo}`);
+  }
 
   function crearNodo(dato) {
     const nodo = grupo('bloque', capaNodos);
@@ -137,6 +154,8 @@ export function crearEscenaArbol(svg, leccion = {}) {
     const datos = Object.keys(m).sort((a, b) => m[a].nivel - m[b].nivel || m[a].puesto - m[b].puesto);
     const medio = (datos.length - 1) / 2;
     const lugar = (d) => [(m[d].puesto - medio) * paso, m[d].nivel * PISO];
+    enmarcar(Math.max(0, ...datos.map((d) => m[d].nivel)) + 1, datos.length ? lugar(datos[0])[0] : 0);
+    const [via, baja, malas] = [estado.via, estado.baja, estado.malas].map((l) => (l ?? []).map(String));
     const cambios = [];
     /** Lleva cada elemento a su meta; los nuevos aparecen y los que sobran se van. */
     const llevar = (mapa, metas, crear, pintar, nace) => {
@@ -149,13 +168,13 @@ export function crearEscenaArbol(svg, leccion = {}) {
       for (const [clave, e] of mapa) if (!metas.has(clave)) cambios.push({ e, pintar, desde: e.v, hasta: e.v, o0: e.o, o1: 0, quitar: () => { e.nodo.remove(); mapa.delete(clave); } });
     };
 
-    const activos = [estado.activo ?? []].flat();
+    const activos = [estado.activo ?? []].flat().map(String);
     llevar(nodos, new Map(datos.map((d) => [d, { v: lugar(d), vestir: (g) => g.classList.toggle('activo', activos.includes(d)) }])), crearNodo, mover, ([x, y]) => [x, y - 50]);
     for (const d of datos) capaNodos.append(nodos.get(d).nodo);
 
     llevar(ramas, new Map(datos.filter((d) => m[d].padre !== null).map((d) => [d, {
       v: [...lugar(m[d].padre), ...lugar(d)],
-      vestir: (g) => { g.classList.toggle('viva', estado.via?.includes(d) ?? false); g.classList.toggle('baja', estado.baja?.includes(d) ?? false); },
+      vestir: (g) => { g.classList.toggle('viva', via.includes(d)); g.classList.toggle('baja', baja.includes(d)); },
     }])), crearRama, trazo, (v) => [v[0], v[1], v[0], v[1] + 40]);
 
     const nulos = (estado.nulos ?? []).flatMap((d) => ['izquierdo', 'derecho'].filter((l) => m[d][l] === null).map((l) => {
@@ -167,14 +186,14 @@ export function crearEscenaArbol(svg, leccion = {}) {
 
     const fichas = Object.entries(estado.fichas ?? {}).map(([d, t]) => {
       const w = Math.max(26, String(t).length * 9 + 14);
-      return [`ficha.${d}`, { v: lugar(d), vestir(g) { const [r, x] = g.children; r.setAttribute('x', -w / 2); r.setAttribute('width', w); x.textContent = String(t).replace(/^-/, '−'); } }];
+      return [`ficha.${d}`, { v: lugar(d), vestir(g) { const [r, x] = g.children; r.setAttribute('x', -w / 2); r.setAttribute('width', w); x.textContent = String(t).replace(/^-/, '−'); g.classList.toggle('mal', malas.includes(d)); } }];
     });
     const apilados = {};
     const punteros = Object.entries(estado.punteros ?? {}).filter(([, d]) => d !== null).map(([nombre, d]) => {
       const nivel = apilados[d] ?? 0;
       apilados[d] = nivel + 1;
       const [x, y] = lugar(d);
-      return [`puntero.${nombre}`, { v: [x, y - nivel * 27 - (d in (estado.fichas ?? {}) ? 10 : 0)], vestir: (g) => g.classList.toggle('nueva', nivel > 0) }];
+      return [`puntero.${nombre}`, { v: [x, y - nivel * 27 - (d in (estado.fichas ?? {}) ? 10 : 0)], vestir: (g) => g.classList.toggle('nueva', nivel > 0 || d in (estado.fichas ?? {})) }];
     });
     llevar(senales, new Map([...fichas, ...punteros]), (clave) => (clave.startsWith('ficha.') ? crearFicha() : crearPuntero(clave.slice(8))), mover, ([x, y]) => [x, y - 14]);
 
@@ -230,3 +249,13 @@ function pintarColumna(svg, titulo, nombres, vacio, resaltada) {
 }
 export const pintarLlamadas = (svg, { pila = [] }) => pintarColumna(svg, 'Activa arriba', [...pila].reverse(), 'Sin llamadas', 0);
 export const pintarEspera = (svg, { cola = [] }) => pintarColumna(svg, 'Sale el de arriba', cola, 'Cola vacía', 0);
+
+/** Los datos en inorden: en un árbol de búsqueda siempre quedan de menor a mayor. */
+export function pintarOrden(svg, e) {
+  const datos = Object.entries(medir(e.arbol)).sort(([, a], [, b]) => a.puesto - b.puesto).map(([d]) => d);
+  const activos = [e.activo ?? []].flat().map(String);
+  const w = Math.min(24, 142 / Math.max(1, datos.length));
+  const x0 = 77 - (datos.length * w) / 2;
+  svg.innerHTML = `<text x="77" y="28" text-anchor="middle">${datos.length ? 'De menor a mayor' : 'Árbol vacío'}</text>${datos.map((d, i) => `<rect class="a-caja${activos.includes(d) ? ' activo' : ''}" x="${n1(x0 + i * w)}" y="48" width="${n1(w)}" height="26"/><text x="${n1(x0 + (i + 0.5) * w)}" y="65" text-anchor="middle">${d}</text>`).join('')}`;
+  svg.setAttribute('aria-label', datos.length ? `Datos en orden: ${datos.join(', ')}` : 'Árbol vacío');
+}
