@@ -26,4 +26,10 @@ export const libro = [
     { titulo: 'Árbol AVL', leccion: 'avl' },
     { titulo: 'AVL: agregar, eliminar y buscar', leccion: 'metodosavl' },
   ] },
+  { titulo: 'Montículos', secciones: [
+    { titulo: 'Construir un montículo', leccion: 'monticulo' },
+    { titulo: 'Colas de prioridad', leccion: 'prioridad' },
+    { titulo: 'Heapsort', leccion: 'heapsort' },
+    { titulo: 'Otros problemas', leccion: 'problemas' },
+  ] },
 ];

@@ -2,6 +2,7 @@ import { juzgar } from '../practicas/memoria.js';
 import { juzgarTabla } from '../practicas/memoria-tabla.js';
 import { juzgarCola } from '../practicas/memoria-cola.js';
 import { escribir, juzgarArbol } from '../practicas/memoria-arbol.js';
+import { juzgarMonticulo } from '../practicas/memoria-monticulo.js';
 import { juzgarPilas } from '../practicas/memoria-pila.js';
 
 /** Código que resulta de las decisiones del estudiante (o de la solución). */
@@ -32,6 +33,7 @@ const listar = (datos) => (datos.length ? datos.join(', ') : 'vacía');
 /** Explica con hechos qué pasó al ejecutar: no solo si está bien. */
 export function explicar(r) {
   const { caso } = r;
+  if (caso.datos) return explicarMonticulo(r);
   if (caso.cola) return explicarCola(r);
   if (caso.pilas) return explicarPilas(r);
   if (caso.arbol) return explicarArbol(r);
@@ -92,7 +94,16 @@ function explicarArbol({ caso, fallo, queda, devuelve, forma, alturas }) {
   return `${caso.con}, devuelve ${devuelve}. Debería devolver ${caso.devuelve}.`;
 }
 
-const JUECES = { tabla: juzgarTabla, pila: juzgarPilas, cola: juzgarCola, arbol: juzgarArbol };
+function explicarMonticulo({ caso, fallo, queda, devuelve }) {
+  if (fallo?.tipo === 'infinito') return `${caso.con}, el ciclo no termina nunca.`;
+  if (fallo?.tipo === 'limites') return `${caso.con} hay ArrayIndexOutOfBoundsException: ${fallo.message}.`;
+  if (fallo?.tipo === 'compila') return `No compila: ${fallo.message}.`;
+  if (fallo) return `${caso.con} hay un error: ${fallo.message}.`;
+  if (caso.queda && String(queda) !== String(caso.queda)) return `${caso.con}, el arreglo queda ${listar(queda)}. Debería quedar ${listar(caso.queda)}.`;
+  return `${caso.con}, devuelve ${devuelve}. Debería devolver ${caso.devuelve}.`;
+}
+
+const JUECES = { monticulo: juzgarMonticulo, tabla: juzgarTabla, pila: juzgarPilas, cola: juzgarCola, arbol: juzgarArbol };
 export const revisar = (p, r) => (JUECES[p.banco] ?? juzgar)(armar(p, r), p.casos);
 
 /** Revisa una predicción y explica la primera respuesta que no coincide. */

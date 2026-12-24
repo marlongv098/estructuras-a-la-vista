@@ -11,6 +11,7 @@ import { armar, explicar, revisar, revisarPrediccion, salidas } from '../src/eje
 import { probar } from '../src/practicas/memoria.js';
 import { camposTabla, crearObjeto, juzgarTabla } from '../src/practicas/memoria-tabla.js';
 import { enOrden } from '../src/escenas/cola.js';
+import { crearMonticulo } from '../src/motor/mini-java.js';
 import { recorrer } from '../src/escenas/lista.js';
 import { conFactores, medir } from '../src/escenas/arbol.js';
 import { GIROS } from '../src/lecciones/avl.js';
@@ -64,7 +65,18 @@ function revisarArbol(estado, donde) {
   for (const d of estado.nulos ?? []) assert.ok(nodos[d].izquierdo === null || nodos[d].derecho === null, `${donde}: ${d}`);
 }
 
+function revisarMonticulo(estado, donde) {
+  const todos = estado.monticulos.flatMap((m) => m.datos);
+  const dentro = estado.monticulos.flatMap((m) => m.datos.slice(0, m.n));
+  assert.equal(new Set(todos).size, todos.length, `${donde}: dato repetido`);
+  for (const m of estado.monticulos) assert.ok(m.n >= 0 && m.n <= m.datos.length, donde);
+  for (const d of [estado.activo ?? [], estado.via ?? [], estado.malas, Object.values(estado.punteros ?? {})].flat()) assert.ok(dentro.includes(d), `${donde}: ${d} no está en el montículo`);
+  for (const d of estado.via ?? []) assert.ok(estado.monticulos.every((m) => m.datos[0] !== d), `${donde}: ${d} no tiene padre`);
+  for (const f of estado.entrada ?? []) assert.ok(f.usados >= 0 && f.usados <= f.datos.length, donde);
+}
+
 function revisarEstado(l, estado, donde) {
+  if (l.escena === 'monticulo') { revisarMonticulo(estado, donde); return; }
   if (l.escena === 'arbol') { revisarArbol(estado, donde); return; }
   if (l.escena === 'cola') { revisarCola(estado, donde); return; }
   if (l.escena === 'tabla') { revisarTabla(estado, donde); return; }
@@ -195,7 +207,7 @@ for (const [id, lista] of Object.entries(ejercicios)) {
     test(`${id}: «${p.titulo}» acepta la predicción correcta y explica las demás`, () => {
       const buena = p.tipo === 'marcar' ? p.items.flatMap((x, i) => (x.va ? [i] : [])) : p.items.map((x) => x.correcta);
       assert.equal(revisarPrediccion(p, buena).bien, true);
-      if (p.dibujo) (lecciones.find((l) => l.id === id).escena === 'arbol' ? revisarArbol : revisarTabla)(p.dibujo(buena, true), p.titulo);
+      if (p.dibujo) ({ arbol: revisarArbol, monticulo: revisarMonticulo }[lecciones.find((l) => l.id === id).escena] ?? revisarTabla)(p.dibujo(buena, true), p.titulo);
       p.items.forEach((x, i) => {
         const mala = p.tipo === 'marcar' ? (buena.includes(i) ? buena.filter((k) => k !== i) : [...buena, i]) : buena.map((v, k) => (k === i ? (v + 1) % p.opciones.length : v));
         const v = revisarPrediccion(p, mala);
@@ -370,4 +382,58 @@ test('AVL: respuestas de las preguntas', () => {
   p.ejecutar('rotarIzquierda', 30);
   assert.match(p.ejecutar('rotarDerecha', 60).texto, /equilibrado/);
   assert.equal(p.ejecutar('rotarDerecha', 20).fallo, true);
+});
+
+/* Montículos: lo que dicen las lecciones contra lo que ejecuta el código */
+const casillas = (e) => e.monticulos.map((m) => [m.datos, m.n]);
+/** Todos los estados por los que pasa una práctica. */
+function pasar(p, elegido) {
+  p.elegir(elegido);
+  const r = [casillas(p.estado())];
+  while (!p.terminada()) r.push(casillas(p.ejecutar('linea').estado));
+  return r;
+}
+const contiene = (vistos, estado, donde) => assert.ok(vistos.some((v) => JSON.stringify(v) === JSON.stringify(casillas(estado))), donde);
+const pasosDe = (id) => lecciones.find((l) => l.id === id).pasos;
+const javaDe = (id) => codigoDe(lecciones.find((l) => l.id === id));
+
+test('montículos: el código pasa por los árboles de cada lección', () => {
+  const vistos = pasar(practicas.monticulo(javaDe('monticulo')), 'Como llegan');
+  for (const p of pasosDe('monticulo')) contiene(vistos, p.estado, p.titulo);
+  assert.deepEqual(vistos.at(-1), casillas(pasosDe('monticulo')[7].estado));
+  const orden = pasar(practicas.heapsort(javaDe('heapsort')), 'Como llegan');
+  for (const p of pasosDe('heapsort')) contiene(orden, p.estado, p.titulo);
+  assert.deepEqual(orden.at(-1), [[[20, 30, 40, 50, 60, 70, 80], 0]]);
+  const problemas = practicas.problemas(javaDe('problemas'));
+  const todos = ['Los 3 mayores', 'Unir listas', 'Mediana'].flatMap((n) => pasar(problemas, n));
+  for (const p of pasosDe('problemas')) contiene(todos, p.estado, p.titulo);
+});
+test('mediana: leerla después de cada dato da lo que dice la lección', () => {
+  const o = crearObjeto(javaDe('problemas'), 'Mediana', { menores: crearMonticulo(true), mayores: crearMonticulo() });
+  const leidas = [50, 20, 70, 40, 60, 80].map((x) => { o.llamar('agregar', [x]); return o.llamar('mediana', []); });
+  assert.deepEqual(leidas, [50, 35, 50, 45, 50, 55]);
+  assert.equal(pasosDe('problemas')[5].estado.vars['mediana()'], leidas[3]);
+  assert.equal(pasosDe('problemas')[6].estado.vars['mediana()'], leidas[4]);
+});
+test('cola de prioridad: agregar 90 y sacar siguen los pasos de la lección', () => {
+  const c = crearObjeto(javaDe('prioridad'), 'ColaPrioridad', { datos: [...pasosDe('prioridad')[0].estado.monticulos[0].datos, null], tamano: 7 }, { profundo: true });
+  const vistos = [];
+  const correr = (metodo, args) => {
+    const pasos = c.entrar(metodo, args);
+    for (let r = pasos.next(); !r.done; r = pasos.next()) vistos.push([[c.campos.datos.slice(0, c.campos.tamano), c.campos.tamano]]);
+  };
+  correr('agregar', [90]);
+  correr('sacar', []);
+  correr('sacar', []);
+  for (const p of pasosDe('prioridad').slice(0, 8)) contiene(vistos, p.estado, p.titulo);
+});
+test('cola de prioridad: se comporta como una lista ordenada con operaciones al azar', () => {
+  const c = crearObjeto(javaDe('prioridad'), 'ColaPrioridad', { datos: Array(8).fill(null), tamano: 0 });
+  const esperado = [];
+  let semilla = 3;
+  const azar = (n) => { semilla = (semilla * 1103515245 + 12345) % 2147483648; return Math.floor(semilla / 65536) % n; };
+  for (let k = 0; k < 600; k++) {
+    if (!esperado.length || azar(5) < 3) { const d = azar(100); c.llamar('agregar', [d]); esperado.push(d); esperado.sort((a, b) => b - a); } else assert.equal(c.llamar('sacar', []), esperado.shift());
+    if (esperado.length) assert.equal(c.llamar('verPrimero', []), esperado[0]);
+  }
 });

@@ -16,6 +16,10 @@ export function TextoPaso({ leccion, paso, onSiguiente, onAnterior }) {
         <p className="cuenta">Paso {paso + 1} / {leccion.pasos.length}{operacion && <span className="etiqueta">{operacion}</span>}</p>
         <h2>{titulo}</h2>
         {actual.texto.map((t) => <p key={t} dangerouslySetInnerHTML={{ __html: t }} />)}
+        {actual.tabla && <table className="resumen">
+          <thead><tr>{actual.tabla[0].map((c) => <th key={c} scope="col">{c}</th>)}</tr></thead>
+          <tbody>{actual.tabla.slice(1).map((f) => <tr key={f[0]}>{f.map((c, i) => <td key={i}>{c}</td>)}</tr>)}</tbody>
+        </table>}
       </div>
       <div className="botones">
         <button id="anterior" onClick={onAnterior} disabled={paso === 0}><Izquierda />Atrás</button>

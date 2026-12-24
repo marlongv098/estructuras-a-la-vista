@@ -1,0 +1,112 @@
+import { monton } from '../escenas/monticulo.js';
+import { MONTON } from './monticulo.js';
+
+export const heapsort = {
+  id: 'heapsort',
+  titulo: 'Heapsort',
+  corto: 'Heapsort',
+  escena: 'monticulo',
+  compania: 'barras',
+  java: ['Heapsort', 'MonticuloBinario'],
+  pseudocodigo: [
+    'ordenar(datos):',
+    '    construir(datos)',
+    '    para fin desde la última casilla hasta 1:',
+    '        cambiar datos[0] con datos[fin]',
+    '        hundir(datos, fin, 0)',
+    '',
+    'hundir(datos, n, i):',
+    '    bajar datos[i] sin pasar de la casilla n − 1',
+  ],
+  pasos: [
+    {
+      titulo: 'Partir de un montículo',
+      texto: ['Se quiere el arreglo de menor a mayor. Después de <code>construir</code>, el mayor está en la casilla 0, justo en el extremo contrario al que le toca.'],
+      estado: monton(MONTON, { activo: 80, vars: { n: 7 } }),
+      codigo: ['construir(datos);'],
+      pseudo: [2],
+    },
+    {
+      titulo: 'Llevar la raíz al final',
+      texto: ['80 y 60 cambian de lugar. El 80 ya está donde debe quedar y sale del montículo, que ahora ocupa solo las casillas 0 a 5.'],
+      estado: monton([60, 50, 70, 20, 40, 30, 80], { n: 6, activo: 60, vars: { fin: 6 } }),
+      codigo: ['cambiar(datos, 0, fin);'],
+      pseudo: [4],
+    },
+    {
+      titulo: 'Hundir la nueva raíz',
+      texto: ['El 60 baja y sube el 70. El límite es <code>fin</code>: así <code>hundir</code> no toca la parte ya ordenada, que vive en el mismo arreglo.'],
+      estado: monton([70, 50, 60, 20, 40, 30, 80], { n: 6, activo: [70, 60], via: [60], vars: { fin: 6 } }),
+      codigo: ['hundir(datos, fin, 0);', 'while (hijo < n) {'],
+      pseudo: [5, 8],
+    },
+    {
+      titulo: 'Segunda vuelta',
+      texto: ['El 70 va a la casilla 5 y el 30 toma su lugar en la raíz. Luego se hunde y sube el 60. Ya hay dos en su lugar.'],
+      estado: monton([60, 50, 30, 20, 40, 70, 80], { n: 5, activo: [60, 30], via: [30], vars: { fin: 5 } }),
+      codigo: ['for (int fin = datos.length - 1; fin > 0; fin--) {', 'cambiar(datos, 0, fin);', 'hundir(datos, fin, 0);'],
+      pseudo: [3, 4, 5],
+    },
+    {
+      titulo: 'El montículo se encoge y lo ordenado crece',
+      texto: ['Después de la tercera vuelta quedan cuatro datos por ordenar. Los que ya están al final son siempre los mayores, y están en orden.'],
+      estado: monton([50, 40, 30, 20, 60, 70, 80], { n: 4, activo: 50, vars: { fin: 4 } }),
+      codigo: ['for (int fin = datos.length - 1; fin > 0; fin--) {'],
+      pseudo: [3],
+    },
+    {
+      titulo: 'Ordenado, sin otro arreglo',
+      texto: ['Cuando queda un solo dato, es el menor y ya está en la casilla 0. Todo ocurrió dentro del arreglo original: O(1) de memoria adicional.'],
+      estado: monton([20, 30, 40, 50, 60, 70, 80], { n: 0 }),
+      codigo: ['public static void ordenar(int[] datos) {'],
+      pseudo: [1],
+    },
+    {
+      titulo: 'Por qué de máximos y no de mínimos',
+      texto: ['Con el menor en la raíz, el lugar que le toca es la casilla 0, que ya ocupa. Quitarlo de allí obligaría a rehacer el resto. Enviar el mayor al final solo acorta el montículo.'],
+      estado: monton([60, 50, 70, 20, 40, 30, 80], { n: 6, activo: 60, vars: { fin: 6 } }),
+      codigo: ['cambiar(datos, 0, fin);'],
+      pseudo: [4],
+    },
+    {
+      titulo: 'Detenerse antes: los k mayores',
+      texto: ['Tres vueltas bastan para dejar los tres mayores al final. Cuesta O(n + k log n), mucho menos que ordenar todo si k es pequeño. En 5.4 se resuelve sin tener todos los datos.'],
+      estado: monton([50, 40, 30, 20, 60, 70, 80], { n: 4, vars: { k: 3 } }),
+      codigo: ['for (int fin = datos.length - 1; fin > 0; fin--) {'],
+      pseudo: [3],
+    },
+    {
+      titulo: 'Comparado con otros ordenamientos',
+      texto: ['Construir cuesta O(n) y luego hay n − 1 llamadas a <code>hundir</code>: O(n log n) aun en el peor caso. No es <strong>estable</strong>: dos datos iguales pueden terminar en otro orden.'],
+      tabla: [
+        ['Algoritmo', 'Peor caso', 'Memoria', 'Estable'],
+        ['Heapsort', 'O(n log n)', 'O(1)', 'No'],
+        ['Mergesort', 'O(n log n)', 'O(n)', 'Sí'],
+        ['Quicksort', 'O(n²)', 'O(log n)', 'No'],
+      ],
+      estado: monton([20, 30, 40, 50, 60, 70, 80], { n: 0 }),
+      codigo: ['construir(datos);', 'hundir(datos, fin, 0);'],
+      pseudo: [2, 5],
+    },
+  ],
+  preguntas: [
+    {
+      texto: '¿Qué pasa si se llama hundir(datos, datos.length, 0) en vez de hundir(datos, fin, 0)?',
+      opciones: ['Nada, solo tarda más', 'Los mayores que ya estaban al final vuelven a subir', 'Se sale del arreglo', 'Queda ordenado de mayor a menor'],
+      correcta: 1,
+      porque: 'fin marca dónde termina el montículo. Sin ese límite, el 80 vuelve a competir por la raíz.',
+    },
+    {
+      texto: 'Un arreglo ya viene ordenado de menor a mayor. ¿Cuánto tarda Heapsort si los datos son distintos?',
+      opciones: ['O(1)', 'O(n)', 'O(n log n)', 'O(n²)'],
+      correcta: 2,
+      porque: 'Construir el montículo deshace ese orden, y después hay que hundir n − 1 veces igual que siempre.',
+    },
+    {
+      texto: 'Debes ordenar pacientes por puntaje y, en los empates, conservar el orden de llegada. ¿Qué conviene?',
+      opciones: ['Heapsort', 'Mergesort', 'Quicksort', 'Cualquiera de los tres'],
+      correcta: 1,
+      porque: 'Es el único estable de los tres. Con Heapsort habría que comparar también la hora de llegada.',
+    },
+  ],
+};

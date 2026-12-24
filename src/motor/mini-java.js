@@ -5,7 +5,7 @@
 // Se espera una instrucción por línea y llaves siempre, como en java/.
 
 const LIMITE = 400;
-const TOKEN = /\s*(?:(\d+(?:\.\d+)?)|"([^"]*)"|([\p{L}_][\p{L}\w]*)|(&&|\|\||[=!<>]=|<>|[-+*%!<>().,[\]]))/uy;
+const TOKEN = /\s*(?:(\d+(?:\.\d+)?)|"([^"]*)"|([\p{L}_][\p{L}\w]*)|(&&|\|\||[=!<>]=|<>|[-+*/%!<>().,[\]]))/uy;
 
 /** Error que tendría el programa en Java. `tipo` es «compila», «nulo», «limites», «vacia», «excepcion», «infinito» o «desborda». */
 export class FalloJava extends Error {
@@ -19,7 +19,7 @@ function separar(texto) {
     const desde = TOKEN.lastIndex;
     const m = TOKEN.exec(texto);
     if (!m) throw new Error(`No se entiende «${texto.slice(desde)}»`);
-    if (m[1] !== undefined) fichas.push({ valor: Number(m[1]) });
+    if (m[1] !== undefined) fichas.push({ valor: Number(m[1]), real: m[1].includes('.') });
     else if (m[2] !== undefined) fichas.push({ valor: m[2] });
     else fichas.push({ t: m[3] ?? m[4], nombre: Boolean(m[3]) });
   }
@@ -35,13 +35,15 @@ function igual(a, b, x, y) {
   }
   return v === w;
 }
+/** Entre enteros se descarta la parte decimal. */
+const dividir = (a, b, x, y) => (x.real || y.real ? a() / b() : Math.trunc(a() / b()) + 0);
 const BINARIOS = [
   [['||', (a, b) => a() || b()]],
   [['&&', (a, b) => a() && b()]],
   [['==', igual], ['!=', (a, b, x, y) => !igual(a, b, x, y)]],
   [['<=', (a, b) => a() <= b()], ['>=', (a, b) => a() >= b()], ['<', (a, b) => a() < b()], ['>', (a, b) => a() > b()]],
   [['+', (a, b) => a() + b()], ['-', (a, b) => a() - b()]],
-  [['*', (a, b) => a() * b()], ['%', (a, b) => (a() % b()) + 0]], // + 0 evita el -0 de JavaScript
+  [['*', (a, b) => a() * b()], ['%', (a, b) => (a() % b()) + 0], ['/', dividir]], // + 0 evita el -0 de JavaScript
 ];
 
 /** Convierte una expresión en una función del entorno. */
@@ -112,7 +114,7 @@ function expresion(texto) {
     const x = f[i];
     i += 1;
     if (!x) throw new Error(`Expresión incompleta: «${texto}»`);
-    if ('valor' in x) return { leer: () => x.valor, texto: String(x.valor) };
+    if ('valor' in x) return { leer: () => x.valor, texto: String(x.valor), real: x.real };
     if (x.t === 'new') {
       const clase = f[i].t;
       i += 1;
@@ -124,6 +126,8 @@ function expresion(texto) {
       }
       if (es('<>')) i += 1;
       const datos = argumentos();
+      if (clase === 'PriorityQueue') return { leer: () => crearMonticulo(datos[0]?.leer() === 'mayor'), texto: 'montículo nuevo' };
+      if (clase === 'ArrayList') return { leer: () => crearLista('salida'), texto: 'lista nueva' };
       if (clase === 'ArrayDeque') return { leer: () => crearLista('cola vacía'), texto: 'cola nueva' };
       return { leer: (e) => e.crear(...datos.map((d) => d.leer(e))), texto: 'nuevo nodo' };
     }
@@ -131,6 +135,11 @@ function expresion(texto) {
       i += 2; // .equals
       const [a, b] = argumentos();
       return { leer: (e) => a.leer(e) === b.leer(e), texto: '' };
+    }
+    if (x.t === 'Collections') {
+      i += 2; // .reverseOrder
+      argumentos();
+      return { leer: () => 'mayor', texto: '' };
     }
     if (x.t === 'Math') {
       const cual = f[i + 1].t;
@@ -167,6 +176,36 @@ export function crearLista(nombre, datos = []) {
   };
 }
 
+/** Como PriorityQueue: el mismo orden interno, con el menor (o el mayor) en la casilla 0. */
+export function crearMonticulo(mayor = false, datos = []) {
+  const valor = (x) => x?.dato ?? x;
+  const antes = (a, b) => (mayor ? valor(a) > valor(b) : valor(a) < valor(b));
+  const cambiar = (i, j) => { [datos[i], datos[j]] = [datos[j], datos[i]]; };
+  return {
+    nombre: 'monticulo',
+    datos,
+    add(x) {
+      let i = datos.push(x) - 1;
+      for (let p; i > 0 && antes(datos[i], datos[p = (i - 1) >> 1]); i = p) cambiar(i, p);
+      return true;
+    },
+    poll() {
+      if (!datos.length) return null;
+      cambiar(0, datos.length - 1);
+      const sale = datos.pop();
+      for (let i = 0, h; (h = 2 * i + 1) < datos.length; i = h) {
+        if (h + 1 < datos.length && antes(datos[h + 1], datos[h])) h += 1;
+        if (!antes(datos[h], datos[i])) break;
+        cambiar(i, h);
+      }
+      return sale;
+    },
+    peek: () => datos[0] ?? null,
+    size: () => datos.length,
+    isEmpty: () => datos.length === 0,
+  };
+}
+
 /** Posición ya revisada de un arreglo. */
 function dentroDe(arreglo, k) {
   if (!Number.isInteger(k) || k < 0 || k >= arreglo.length) throw new FalloJava('limites', `se pide la casilla ${k} y van de 0 a ${arreglo.length - 1}`);
@@ -186,7 +225,7 @@ function ambito(e, nombre) {
   throw new FalloJava('compila', `${nombre} se usa antes de declararse`);
 }
 
-const ASIGNA = /^(?:((?:Nodo(?:<[^>]*>)?|(?:Queue|Deque)<Nodo<\w+>>|int|boolean|Integer|String|T|K|V)(?:\[\])?) )?([\p{L}\w.]+)(?:\[([^\]]+)\])? = (.*);$/u;
+const ASIGNA = /^(?:((?:Nodo(?:<[^>]*>)?|(?:Queue|Deque)<Nodo<\w+>>|(?:PriorityQueue|List)<\w+>|Frente|int|boolean|Integer|String|T|K|V)(?:\[\])?) )?([\p{L}\w.]+)(?:\[([^\]]+)\])? = (.*);$/u;
 
 /** Argumentos sin llamadas ni comas por dentro. */
 const lista = (texto) => (texto ? texto.split(', ').map(expresion) : []);
@@ -226,7 +265,7 @@ function bloque(lineas, i) {
       const cada = m[1].match(/^\w+ (\w+) : (.*)$/);
       salida.push(cada
         ? { tipo: 'cada', linea: i, nombre: cada[1], datos: expresion(cada[2]), cuerpo }
-        : { tipo: 'for', linea: i, inicio: asignacion(`${inicio};`, i), cond: expresion(cond), nombre: avance.replace('++', ''), cuerpo });
+        : { tipo: 'for', linea: i, inicio: asignacion(`${inicio};`, i), cond: expresion(cond), nombre: avance.slice(0, -2), suma: avance.endsWith('--') ? -1 : 1, cuerpo });
       i = fin + 1;
     } else if ((m = l.match(/^if \((.*)\) \{$/))) {
       const [cuerpo, fin] = bloque(lineas, i + 1);
@@ -281,7 +320,7 @@ function* correr(pasos, e, dentro = false) {
         }
       } else if (p.tipo === 'for') {
         e.locales[p.nombre] = p.inicio.valor.leer(e);
-        for (; ; e.locales[p.nombre] += 1) {
+        for (; ; e.locales[p.nombre] += p.suma) {
           contar(e);
           const si = p.cond.leer(e);
           yield { linea: p.linea, texto: si ? `${p.nombre} = ${e.locales[p.nombre]}: entra al ciclo` : 'Sale del ciclo' };

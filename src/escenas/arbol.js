@@ -1,6 +1,6 @@
 import { caja, proyectar, sobreCaraIzquierda } from '../motor/proyeccion.js';
 import { piso } from './piso.js';
-import { mezclar, reproducir, suave } from '../motor/animacion.js';
+import { crearTransicion } from './transicion.js';
 
 // Un árbol se escribe [dato, izquierdo, derecho]; un hijo ausente es null.
 export const rama = (dato, izquierdo = null, derecho = null) => [dato, izquierdo, derecho];
@@ -54,13 +54,56 @@ const DURACION = 800;
 const [, SEN] = proyectar(1, 0);
 
 const NS = 'http://www.w3.org/2000/svg';
-const grupo = (clase, padre) => {
+export const grupo = (clase, padre) => {
   const g = document.createElementNS(NS, 'g');
   g.setAttribute('class', clase);
   padre.append(g);
   return g;
 };
 const n1 = (n) => n.toFixed(1);
+
+/* Piezas que también usa la escena de montículos. */
+export function crearBloque(texto, capa) {
+  const nodo = grupo('bloque', capa);
+  const c = caja(ANCHO, FONDO, ALTO);
+  // El origen del grupo es el centro de la cara de arriba.
+  const [dx, dy] = proyectar(ANCHO / 2, FONDO / 2, ALTO);
+  nodo.innerHTML = `<g transform="translate(${n1(-dx)} ${n1(-dy)})"><path class="cara arriba" d="${c.arriba}"/><path class="cara izquierda" d="${c.izquierda}"/><path class="cara derecha" d="${c.derecha}"/>
+    <text text-anchor="middle" transform="${sobreCaraIzquierda(ANCHO / 2, FONDO, ALTO / 2 - 6)}"></text></g>`;
+  nodo.querySelector('text').textContent = texto;
+  return nodo;
+}
+export function crearRama(capa) {
+  const nodo = document.createElementNS(NS, 'path');
+  nodo.setAttribute('class', 'rama');
+  capa.append(nodo);
+  return nodo;
+}
+export function crearFicha(capa) {
+  const nodo = grupo('ficha', capa);
+  nodo.innerHTML = '<rect y="-13" height="26" rx="13"/><text y="5.5" text-anchor="middle"></text>';
+  return nodo;
+}
+export const vestirFicha = (texto, mala) => (g) => {
+  const [r, x] = g.children;
+  const w = Math.max(26, String(texto).length * 9 + 14);
+  r.setAttribute('x', -w / 2);
+  r.setAttribute('width', w);
+  x.textContent = String(texto).replace(/^-/, '−');
+  g.classList.toggle('mal', mala);
+};
+export const anchoPuntero = (nombre) => nombre.length * 9.4 + 18;
+export function crearPuntero(nombre, capa) {
+  const nodo = grupo('puntero', capa);
+  const w = anchoPuntero(nombre);
+  nodo.innerHTML = `<line y1="-20"/><circle r="4"/><rect x="${-w / 2}" y="-45" width="${w}" height="25" rx="7"/><text y="-27" text-anchor="middle"></text>`;
+  nodo.querySelector('text').textContent = nombre;
+  return nodo;
+}
+export const mover = (e) => { e.nodo.setAttribute('transform', `translate(${n1(e.v[0])} ${n1(e.v[1])})`); e.nodo.style.opacity = e.o; };
+// La rama sale de debajo del padre y entra por la cara de arriba del hijo.
+const BAJO = (FONDO + ANCHO) / 2 * SEN + 6;
+export const trazo = (e) => { e.nodo.setAttribute('d', `M${n1(e.v[0])} ${n1(e.v[1] + BAJO)}L${n1(e.v[2])} ${n1(e.v[3] - 8)}`); e.nodo.style.opacity = e.o; };
 
 /**
  * Escena de un árbol visto de frente: la raíz arriba y las ramas hacia abajo.
@@ -84,8 +127,7 @@ export function crearEscenaArbol(svg, leccion = {}) {
   const ramas = new Map();
   const faltantes = new Map();
   const senales = new Map();
-  let cancelar = null;
-  let cerrar = null;
+  const { terminar, empezar, llevar, correr } = crearTransicion(DURACION);
   let paso = 76;
 
   function encuadrar({ columnas = leccion.columnas ?? 9, filas = leccion.filas ?? 4 } = {}) {
@@ -101,81 +143,29 @@ export function crearEscenaArbol(svg, leccion = {}) {
     svg.setAttribute('viewBox', `${-marco.ancho / 2} ${-techo} ${marco.ancho} ${(filas - 1) * PISO + 114 + techo}`);
   }
 
-  function crearNodo(dato) {
-    const nodo = grupo('bloque', capaNodos);
-    const c = caja(ANCHO, FONDO, ALTO);
-    // El origen del grupo es el centro de la cara de arriba.
-    const [dx, dy] = proyectar(ANCHO / 2, FONDO / 2, ALTO);
-    nodo.innerHTML = `<g transform="translate(${n1(-dx)} ${n1(-dy)})"><path class="cara arriba" d="${c.arriba}"/><path class="cara izquierda" d="${c.izquierda}"/><path class="cara derecha" d="${c.derecha}"/>
-      <text text-anchor="middle" transform="${sobreCaraIzquierda(ANCHO / 2, FONDO, ALTO / 2 - 6)}"></text></g>`;
-    nodo.querySelector('text').textContent = dato;
-    return nodo;
-  }
-  const crearRama = () => {
-    const nodo = document.createElementNS(NS, 'path');
-    nodo.setAttribute('class', 'rama');
-    capaRamas.append(nodo);
-    return nodo;
-  };
   const crearNulo = () => {
     const nodo = grupo('nulo', capaRamas);
     nodo.innerHTML = '<path class="rama"/><rect x="-23" y="-13" width="46" height="24" rx="6"/><text y="4" text-anchor="middle">null</text>';
     return nodo;
   };
-  const crearFicha = () => {
-    const nodo = grupo('ficha', capaSenales);
-    nodo.innerHTML = '<rect y="-13" height="26" rx="13"/><text y="5.5" text-anchor="middle"></text>';
-    return nodo;
-  };
-  const crearPuntero = (nombre) => {
-    const nodo = grupo('puntero', capaSenales);
-    const w = nombre.length * 9.4 + 18;
-    nodo.innerHTML = `<line y1="-20"/><circle r="4"/><rect x="${-w / 2}" y="-45" width="${w}" height="25" rx="7"/><text y="-27" text-anchor="middle"></text>`;
-    nodo.querySelector('text').textContent = nombre;
-    return nodo;
-  };
-
-  const mover = (e) => { e.nodo.setAttribute('transform', `translate(${n1(e.v[0])} ${n1(e.v[1])})`); e.nodo.style.opacity = e.o; };
-  // La rama sale de debajo del padre y entra por la cara de arriba del hijo.
-  const BAJO = (FONDO + ANCHO) / 2 * SEN + 6;
-  const trazo = (e) => { e.nodo.setAttribute('d', `M${n1(e.v[0])} ${n1(e.v[1] + BAJO)}L${n1(e.v[2])} ${n1(e.v[3] - 8)}`); e.nodo.style.opacity = e.o; };
   const colgar = (e) => { mover(e); e.nodo.firstChild.setAttribute('d', `M${n1(e.v[2] - e.v[0])} ${n1(e.v[3] - e.v[1])}L0 -13`); };
 
-  function terminar() {
-    cancelar?.();
-    cancelar = null;
-    cerrar?.();
-    cerrar = null;
-  }
-
   function mostrar(estado, { animar = true } = {}) {
-    terminar();
+    empezar();
     const m = medir(estado.arbol);
     const datos = Object.keys(m).sort((a, b) => m[a].nivel - m[b].nivel || m[a].puesto - m[b].puesto);
     const medio = (datos.length - 1) / 2;
     const lugar = (d) => [(m[d].puesto - medio) * paso, m[d].nivel * PISO];
     enmarcar(Math.max(0, ...datos.map((d) => m[d].nivel)) + 1, datos.length ? lugar(datos[0])[0] : 0);
     const [via, baja, malas] = [estado.via, estado.baja, estado.malas].map((l) => (l ?? []).map(String));
-    const cambios = [];
-    /** Lleva cada elemento a su meta; los nuevos aparecen y los que sobran se van. */
-    const llevar = (mapa, metas, crear, pintar, nace) => {
-      for (const [clave, meta] of metas) {
-        let e = mapa.get(clave);
-        if (!e) { e = { nodo: crear(clave, meta), v: nace(meta.v), o: 0 }; mapa.set(clave, e); }
-        meta.vestir?.(e.nodo);
-        cambios.push({ e, pintar, desde: e.v, hasta: meta.v, o0: e.o, o1: 1 });
-      }
-      for (const [clave, e] of mapa) if (!metas.has(clave)) cambios.push({ e, pintar, desde: e.v, hasta: e.v, o0: e.o, o1: 0, quitar: () => { e.nodo.remove(); mapa.delete(clave); } });
-    };
-
     const activos = [estado.activo ?? []].flat().map(String);
-    llevar(nodos, new Map(datos.map((d) => [d, { v: lugar(d), vestir: (g) => g.classList.toggle('activo', activos.includes(d)) }])), crearNodo, mover, ([x, y]) => [x, y - 50]);
+    llevar(nodos, new Map(datos.map((d) => [d, { v: lugar(d), vestir: (g) => g.classList.toggle('activo', activos.includes(d)) }])), (d) => crearBloque(d, capaNodos), mover, ([x, y]) => [x, y - 50]);
     for (const d of datos) capaNodos.append(nodos.get(d).nodo);
 
     llevar(ramas, new Map(datos.filter((d) => m[d].padre !== null).map((d) => [d, {
       v: [...lugar(m[d].padre), ...lugar(d)],
       vestir: (g) => { g.classList.toggle('viva', via.includes(d)); g.classList.toggle('baja', baja.includes(d)); },
-    }])), crearRama, trazo, (v) => [v[0], v[1], v[0], v[1] + 40]);
+    }])), () => crearRama(capaRamas), trazo, (v) => [v[0], v[1], v[0], v[1] + 40]);
 
     const nulos = (estado.nulos ?? []).flatMap((d) => ['izquierdo', 'derecho'].filter((l) => m[d][l] === null).map((l) => {
       const [x, y] = lugar(d);
@@ -184,10 +174,7 @@ export function crearEscenaArbol(svg, leccion = {}) {
     }));
     llevar(faltantes, new Map(nulos), crearNulo, colgar, (v) => v);
 
-    const fichas = Object.entries(estado.fichas ?? {}).map(([d, t]) => {
-      const w = Math.max(26, String(t).length * 9 + 14);
-      return [`ficha.${d}`, { v: lugar(d), vestir(g) { const [r, x] = g.children; r.setAttribute('x', -w / 2); r.setAttribute('width', w); x.textContent = String(t).replace(/^-/, '−'); g.classList.toggle('mal', malas.includes(d)); } }];
-    });
+    const fichas = Object.entries(estado.fichas ?? {}).map(([d, t]) => [`ficha.${d}`, { v: lugar(d), vestir: vestirFicha(t, malas.includes(d)) }]);
     const apilados = {};
     const punteros = Object.entries(estado.punteros ?? {}).filter(([, d]) => d !== null).map(([nombre, d]) => {
       const nivel = apilados[d] ?? 0;
@@ -195,18 +182,9 @@ export function crearEscenaArbol(svg, leccion = {}) {
       const [x, y] = lugar(d);
       return [`puntero.${nombre}`, { v: [x, y - nivel * 27 - (d in (estado.fichas ?? {}) ? 10 : 0)], vestir: (g) => g.classList.toggle('nueva', nivel > 0 || d in (estado.fichas ?? {})) }];
     });
-    llevar(senales, new Map([...fichas, ...punteros]), (clave) => (clave.startsWith('ficha.') ? crearFicha() : crearPuntero(clave.slice(8))), mover, ([x, y]) => [x, y - 14]);
+    llevar(senales, new Map([...fichas, ...punteros]), (clave) => (clave.startsWith('ficha.') ? crearFicha(capaSenales) : crearPuntero(clave.slice(8), capaSenales)), mover, ([x, y]) => [x, y - 14]);
 
-    const poner = (k) => {
-      for (const c of cambios) {
-        c.e.v = c.desde.map((n, i) => mezclar(n, c.hasta[i], k));
-        c.e.o = mezclar(c.o0, c.o1, k);
-        c.pintar(c.e);
-      }
-    };
-    cerrar = () => { poner(1); for (const c of cambios) c.quitar?.(); };
-    if (!animar) return terminar();
-    cancelar = reproducir(DURACION, (ms) => { if (ms >= DURACION) terminar(); else poner(suave(ms / DURACION)); });
+    correr(animar);
   }
   return { mostrar, terminar, encuadrar };
 }

@@ -1,4 +1,5 @@
 import { crearEscenaArbol, describirArbol, pintarEspera, pintarLlamadas, pintarLlave, pintarOrden } from './arbol.js';
+import { crearEscenaMonticulo, describirMonticulo, pintarBarras, pintarEntrada, pintarUrgencias, variablesMonticulo } from './monticulo.js';
 import { crearEscenaPila } from './pila.js';
 import { crearEscenaLista, describirLista } from './lista.js';
 import { pintarDibujo, pintarFormula } from './dibujo.js';
@@ -17,6 +18,12 @@ const ARBOL = {
   llamadas: { pie: 'Llamadas abiertas', pintar: pintarLlamadas },
   espera: { pie: 'La cola', pintar: pintarEspera },
   orden: { pie: 'En inorden', pintar: pintarOrden },
+};
+
+const MONTICULO = {
+  urgencias: { pie: 'Urgencias', pintar: pintarUrgencias },
+  barras: { pie: 'El arreglo', pintar: pintarBarras },
+  entrada: { pie: 'La entrada', pintar: pintarEntrada },
 };
 
 // Cada tipo de escena: el diagrama, el dibujo que lo acompaña, su descripción
@@ -55,6 +62,12 @@ export const ESCENAS = {
       ...Object.entries(e.vars ?? {}).map(([n, v]) => [n, String(v)]),
       ...(e.salida ? [['salida', e.salida.join(', ') || 'vacía']] : []),
     ],
+  },
+  monticulo: {
+    crear: crearEscenaMonticulo,
+    compania: (cual = 'urgencias') => MONTICULO[cual],
+    describir: describirMonticulo,
+    variables: variablesMonticulo,
   },
   tabla: {
     crear: crearEscenaTabla,

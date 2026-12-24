@@ -1,5 +1,6 @@
 import { practicaArbol, practicaRecursion } from './arboles.js';
 import { practicaBusqueda, practicaRotar } from './busqueda.js';
+import { practicaConstruir, practicaHeapsort, practicaPrioridad, practicaProblemas } from './monticulos.js';
 import { practicaPila } from './pila.js';
 import { practicaCola } from './cola.js';
 import { practicaInvertir, practicaLista } from './listas.js';
@@ -31,6 +32,10 @@ export const practicas = {
   abb: (java) => practicaBusqueda(java, 'ArbolBusqueda'),
   avl: practicaRotar,
   metodosavl: (java) => practicaBusqueda(java, 'ArbolAVL'),
+  monticulo: practicaConstruir,
+  prioridad: practicaPrioridad,
+  heapsort: practicaHeapsort,
+  problemas: practicaProblemas,
   recorridos: (java) => practicaRecursion(java, 'RecorridosArbol', {
     titulo: 'Recorre la llave',
     intro: 'Elige un recorrido y ejecútalo línea por línea o de nodo en nodo. Antes de cada clic, predice cuál sigue.',
