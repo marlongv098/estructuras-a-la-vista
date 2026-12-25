@@ -25,13 +25,13 @@ export const leerCasillas = (casillas) => casillas.map((c) => {
  * `lineas` acumula las que se ejecutaron, menos las de `sinResaltar`; `rastro`, las casillas que revisó `i`;
  * `llamadas`, las variables de los métodos que no han terminado, y `visitas`, los nodos que recibió cada uno.
  */
-export function crearObjeto(java, clase, campos, { sinResaltar = [], crear = crearNodo, profundo = false } = {}) {
+export function crearObjeto(java, clase, campos, { sinResaltar = [], crear = crearNodo, clases, profundo = false } = {}) {
   const objeto = { campos, lineas: new Set(), rastro: [], llamadas: [], visitas: [] };
   objeto.entrar = function* entrar(nombre, args) {
     const [a, b] = rangoMetodo(java, `${clase}.${nombre}`);
     const parametros = [...java[a].match(/\((.*)\)/)[1].matchAll(/(\w+)(?:,|$)/g)].map((m) => m[1]);
     const locales = Object.fromEntries(parametros.map((p, i) => [p, args[i]]));
-    const pasos = ejecutar(java.slice(a, b + 1), { campos, locales, profundo, crear, llamar: objeto.llamar, entrar: objeto.entrar });
+    const pasos = ejecutar(java.slice(a, b + 1), { campos, locales, profundo, crear, clases, llamar: objeto.llamar, entrar: objeto.entrar });
     objeto.llamadas.push(locales);
     if (locales.nodo) objeto.visitas.push(locales.nodo);
     for (;;) {

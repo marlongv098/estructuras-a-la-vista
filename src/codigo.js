@@ -42,7 +42,7 @@ export function buscarLineas(lineas, fragmento) {
 }
 
 const escapar = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const PALABRAS = /("[^"]*"|“[^”]*”)|(@\w+)|\b(public|private|final|class|implements|int|void|boolean|new|return|throw|if|else|while|for|static|this|null|true|false|si|no|mientras|error|devolver|terminar|falso|verdadero|nada)\b/g;
+const PALABRAS = /("[^"]*"|“[^”]*”)|(@\w+)|\b(public|private|final|class|interface|record|implements|int|void|boolean|new|return|throw|if|else|while|for|static|this|null|true|false|si|no|mientras|error|devolver|terminar|falso|verdadero|nada)\b/g;
 
 export const colorear = (linea) => {
   let salida = '';

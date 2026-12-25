@@ -4,7 +4,7 @@
 //
 // Se espera una instrucción por línea y llaves siempre, como en java/.
 
-const LIMITE = 400;
+const LIMITE = 2000;
 const TOKEN = /\s*(?:(\d+(?:\.\d+)?)|"([^"]*)"|([\p{L}_][\p{L}\w]*)|(&&|\|\||[=!<>]=|<>|[-+*/%!<>().,[\]]))/uy;
 
 /** Error que tendría el programa en Java. `tipo` es «compila», «nulo», «limites», «vacia», «excepcion», «infinito» o «desborda». */
@@ -122,14 +122,19 @@ function expresion(texto) {
         i += 1;
         const n = binario(0);
         pedir(']');
-        return { leer: (e) => Array(n.leer(e)).fill(null), texto: 'tabla nueva' };
+        return { leer: (e) => Array(n.leer(e)).fill({ int: 0, boolean: false }[clase] ?? null), texto: 'tabla nueva' };
       }
       if (es('<>')) i += 1;
       const datos = argumentos();
       if (clase === 'PriorityQueue') return { leer: () => crearMonticulo(datos[0]?.leer() === 'mayor'), texto: 'montículo nuevo' };
-      if (clase === 'ArrayList') return { leer: () => crearLista('salida'), texto: 'lista nueva' };
+      if (clase === 'ArrayList') return { leer: (e) => crearLista('salida', [...(datos[0]?.leer(e).datos ?? [])]), texto: 'lista nueva' };
       if (clase === 'ArrayDeque') return { leer: () => crearLista('cola vacía'), texto: 'cola nueva' };
-      return { leer: (e) => e.crear(...datos.map((d) => d.leer(e))), texto: 'nuevo nodo' };
+      return { leer: (e) => (e.clases?.[clase] ?? e.crear)(...datos.map((d) => d.leer(e))), texto: 'nuevo nodo' };
+    }
+    if (x.t === 'Arrays') {
+      i += 2; // .fill
+      const [a, b] = argumentos();
+      return { leer: (e) => a.leer(e).fill(b.leer(e)), texto: '' };
     }
     if (x.t === 'Objects') {
       i += 2; // .equals
@@ -137,9 +142,11 @@ function expresion(texto) {
       return { leer: (e) => a.leer(e) === b.leer(e), texto: '' };
     }
     if (x.t === 'Collections') {
-      i += 2; // .reverseOrder
-      argumentos();
-      return { leer: () => 'mayor', texto: '' };
+      const cual = f[i + 1].t;
+      i += 2;
+      const [a] = argumentos();
+      if (cual === 'sort') return { leer: (e) => a.leer(e).datos.sort((x, y) => orden(x) - orden(y)), texto: '' };
+      return { leer: () => 'mayor', texto: '' }; // reverseOrder
     }
     if (x.t === 'Math') {
       const cual = f[i + 1].t;
@@ -169,6 +176,16 @@ export function crearLista(nombre, datos = []) {
     datos,
     add: (x) => { datos.push(x); return true; },
     addLast: (x) => { datos.push(x); },
+    addFirst: (x) => { datos.unshift(x); },
+    push: (x) => { datos.unshift(x); },
+    pop() {
+      if (!datos.length) throw new FalloJava('vacia', 'la pila está vacía');
+      return datos.shift();
+    },
+    get(i) { return datos[dentroDe(datos, i)]; },
+    contains: (x) => datos.includes(x),
+    size: () => datos.length,
+    [Symbol.iterator]: () => datos.values(),
     poll: () => datos.shift() ?? null,
     pollFirst: () => datos.shift() ?? null,
     pollLast: () => datos.pop() ?? null,
@@ -176,10 +193,12 @@ export function crearLista(nombre, datos = []) {
   };
 }
 
+/** Lo que se compara de un objeto: su prioridad si es Comparable, o el dato que guarda. */
+const orden = (x) => x?.prioridad ?? x?.dato ?? x;
+
 /** Como PriorityQueue: el mismo orden interno, con el menor (o el mayor) en la casilla 0. */
 export function crearMonticulo(mayor = false, datos = []) {
-  const valor = (x) => x?.dato ?? x;
-  const antes = (a, b) => (mayor ? valor(a) > valor(b) : valor(a) < valor(b));
+  const antes = (a, b) => (mayor ? orden(a) > orden(b) : orden(a) < orden(b));
   const cambiar = (i, j) => { [datos[i], datos[j]] = [datos[j], datos[i]]; };
   return {
     nombre: 'monticulo',
@@ -225,7 +244,7 @@ function ambito(e, nombre) {
   throw new FalloJava('compila', `${nombre} se usa antes de declararse`);
 }
 
-const ASIGNA = /^(?:((?:Nodo(?:<[^>]*>)?|(?:Queue|Deque)<Nodo<\w+>>|(?:PriorityQueue|List)<\w+>|Frente|int|boolean|Integer|String|T|K|V)(?:\[\])?) )?([\p{L}\w.]+)(?:\[([^\]]+)\])? = (.*);$/u;
+const ASIGNA = /^(?:((?:Nodo(?:<[^>]*>)?|(?:Queue|Deque)<(?:Nodo<\w+>|\w+)>|(?:PriorityQueue|List)<\w+>|Frente|Arista|UnionFind|int|boolean|Integer|String|T|K|V)(?:\[\])?) )?([\p{L}\w.]+(?:\[\w+\](?=\[))?)(?:\[([^\]]+)\])? = (.*);$/u;
 
 /** Argumentos sin llamadas ni comas por dentro. */
 const lista = (texto) => (texto ? texto.split(', ').map(expresion) : []);
@@ -398,7 +417,7 @@ function contar(e) {
 
 /**
  * Prepara un método, con o sin encabezado, para ejecutarlo sobre un entorno
- * { campos, locales, crear(dato) }. Si el método llama a otros de su clase, el
+ * { campos, locales, crear(dato), clases }. `clases` dice cómo se construye cada una, si hay varias. Si el método llama a otros de su clase, el
  * entorno trae llamar(nombre, args), que da el resultado, y entrar(nombre, args),
  * que entrega sus pasos. Con `profundo: true` también se entra, paso a paso, en
  * las llamadas cuyo resultado se guarda o se devuelve. Devuelve un generador que entrega

@@ -37,7 +37,7 @@ export function ControlesPractica({ practica: p, onCambio }) {
       <div className="fichas">
         {motor.operaciones.map((o) => (
           <button key={o.id} id={`op-${o.id}`} className="principal" onClick={() => operar(o)} disabled={(o.nuevo && motor.contiene(p.dato)) || motor.terminada?.() || motor.puede?.(o.id) === false}>
-            {o.texto ?? `${o.id}(${o.conDato ? JSON.stringify(p.dato) : ''})`}
+            {(typeof o.texto === 'function' ? o.texto(p.dato) : o.texto) ?? `${o.id}(${o.conDato ? JSON.stringify(p.dato) : ''})`}
           </button>
         ))}
         <button id="op-reiniciar" onClick={reiniciar}>Reiniciar</button>

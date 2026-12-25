@@ -63,13 +63,13 @@ export const grupo = (clase, padre) => {
 const n1 = (n) => n.toFixed(1);
 
 /* Piezas que también usa la escena de montículos. */
-export function crearBloque(texto, capa) {
+export function crearBloque(texto, capa, { ancho = ANCHO, fondo = FONDO, alto = ALTO } = {}) {
   const nodo = grupo('bloque', capa);
-  const c = caja(ANCHO, FONDO, ALTO);
+  const c = caja(ancho, fondo, alto);
   // El origen del grupo es el centro de la cara de arriba.
-  const [dx, dy] = proyectar(ANCHO / 2, FONDO / 2, ALTO);
+  const [dx, dy] = proyectar(ancho / 2, fondo / 2, alto);
   nodo.innerHTML = `<g transform="translate(${n1(-dx)} ${n1(-dy)})"><path class="cara arriba" d="${c.arriba}"/><path class="cara izquierda" d="${c.izquierda}"/><path class="cara derecha" d="${c.derecha}"/>
-    <text text-anchor="middle" transform="${sobreCaraIzquierda(ANCHO / 2, FONDO, ALTO / 2 - 6)}"></text></g>`;
+    <text text-anchor="middle" transform="${sobreCaraIzquierda(ancho / 2, fondo, alto / 2 - 6)}"></text></g>`;
   nodo.querySelector('text').textContent = texto;
   return nodo;
 }
@@ -217,7 +217,7 @@ export function pintarLlave(svg, e) {
 }
 
 /** Una columna de cajas con nombres. La última llamada va arriba; en la cola, el frente. */
-function pintarColumna(svg, titulo, nombres, vacio, resaltada) {
+export function pintarColumna(svg, titulo, nombres, vacio, resaltada) {
   const alto = Math.min(17, 82 / Math.max(1, nombres.length));
   svg.innerHTML = `<text x="77" y="16" text-anchor="middle">${nombres.length ? titulo : vacio}</text>${nombres.map((n, i) => {
     const y = 106 - (nombres.length - i) * alto;

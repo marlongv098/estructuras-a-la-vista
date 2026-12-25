@@ -9,6 +9,7 @@ Libro interactivo de estructuras de datos en español, con diagramas que se muev
 | 3. Pilas y colas | Pilas, colas | Escrito |
 | 4. Árboles | Árboles binarios, recorridos, ancestro común, profundidad y altura, ABB, árbol AVL y sus métodos | Escrito |
 | 5. Montículos | Construir un montículo binario, colas de prioridad, Heapsort, otros problemas | Escrito |
+| 6. Grafos | Representación, BFS, DFS, componentes conexas, detección de ciclos, Dijkstra, Prim, Kruskal, Floyd-Warshall | Escrito |
 
 Cada sección trae pasos, práctica libre, dos ejercicios y tres preguntas. Casi todos los ejercicios ejecutan el código que arma el estudiante y muestran en el diagrama lo que produjo.
 

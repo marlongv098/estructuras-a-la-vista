@@ -32,4 +32,15 @@ export const libro = [
     { titulo: 'Heapsort', leccion: 'heapsort' },
     { titulo: 'Otros problemas', leccion: 'problemas' },
   ] },
+  { titulo: 'Grafos', secciones: [
+    { titulo: 'Representación de grafos', leccion: 'grafos' },
+    { titulo: 'BFS', leccion: 'bfs' },
+    { titulo: 'DFS', leccion: 'dfs' },
+    { titulo: 'Componentes conexas', leccion: 'componentes' },
+    { titulo: 'Detección de ciclos', leccion: 'ciclos' },
+    { titulo: 'Dijkstra', leccion: 'dijkstra' },
+    { titulo: 'Prim', leccion: 'prim' },
+    { titulo: 'Kruskal', leccion: 'kruskal' },
+    { titulo: 'Floyd-Warshall', leccion: 'floyd' },
+  ] },
 ];

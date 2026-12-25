@@ -18,6 +18,7 @@ import { GIROS } from '../src/lecciones/avl.js';
 import { HISTORIA } from '../src/lecciones/metodos-avl.js';
 import { crearNodoArbol, leerArbol, plantar } from '../src/practicas/memoria-arbol.js';
 import { ORDENES } from '../src/lecciones/recorridos.js';
+import { LUGAR, SENDEROS, tablaMatriz } from '../src/escenas/grafo.js';
 import { proyectar } from '../src/motor/proyeccion.js';
 import { enRuta } from '../src/motor/animacion.js';
 
@@ -75,7 +76,20 @@ function revisarMonticulo(estado, donde) {
   for (const f of estado.entrada ?? []) assert.ok(f.usados >= 0 && f.usados <= f.datos.length, donde);
 }
 
+function revisarGrafo(estado, donde) {
+  const tiene = (l, [a, b]) => l.some(([c, d]) => (a === c && b === d) || (a === d && b === c));
+  const vertice = (v) => assert.ok(LUGAR[v], `${donde}: no existe ${v}`);
+  const todas = [...estado.aristas, ...(estado.cerradas ?? [])];
+  todas.forEach((x, i) => { x.forEach(vertice); assert.ok(!tiene(todas.slice(0, i), x), `${donde}: arista repetida ${x}`); });
+  for (const x of [...(estado.via ?? []), ...(estado.arbol ?? [])]) assert.ok(tiene(estado.aristas, x), `${donde}: no hay arista ${x}`);
+  for (const x of estado.descartadas ?? []) assert.ok(tiene(estado.aristas, x) && !tiene(estado.arbol ?? [], x), `${donde}: ${x} no se puede descartar`);
+  for (const v of [estado.activo ?? [], estado.visto ?? [], estado.pila ?? [], estado.cola ?? [], estado.salida ?? [], Object.values(estado.punteros ?? {}), Object.keys(estado.fichas ?? {})].flat()) vertice(v);
+  if (estado.pesos) assert.equal(estado.pesos.length, estado.aristas.length, donde);
+  for (const l of Object.values(estado.tabla?.arreglos ?? {})) assert.equal(l.length, LUGAR.length, donde);
+}
+
 function revisarEstado(l, estado, donde) {
+  if (l.escena === 'grafo') { revisarGrafo(estado, donde); return; }
   if (l.escena === 'monticulo') { revisarMonticulo(estado, donde); return; }
   if (l.escena === 'arbol') { revisarArbol(estado, donde); return; }
   if (l.escena === 'cola') { revisarCola(estado, donde); return; }
@@ -207,7 +221,7 @@ for (const [id, lista] of Object.entries(ejercicios)) {
     test(`${id}: «${p.titulo}» acepta la predicción correcta y explica las demás`, () => {
       const buena = p.tipo === 'marcar' ? p.items.flatMap((x, i) => (x.va ? [i] : [])) : p.items.map((x) => x.correcta);
       assert.equal(revisarPrediccion(p, buena).bien, true);
-      if (p.dibujo) ({ arbol: revisarArbol, monticulo: revisarMonticulo }[lecciones.find((l) => l.id === id).escena] ?? revisarTabla)(p.dibujo(buena, true), p.titulo);
+      if (p.dibujo) ({ arbol: revisarArbol, monticulo: revisarMonticulo, grafo: revisarGrafo }[lecciones.find((l) => l.id === id).escena] ?? revisarTabla)(p.dibujo(buena, true), p.titulo);
       p.items.forEach((x, i) => {
         const mala = p.tipo === 'marcar' ? (buena.includes(i) ? buena.filter((k) => k !== i) : [...buena, i]) : buena.map((v, k) => (k === i ? (v + 1) % p.opciones.length : v));
         const v = revisarPrediccion(p, mala);
@@ -436,4 +450,88 @@ test('cola de prioridad: se comporta como una lista ordenada con operaciones al 
     if (!esperado.length || azar(5) < 3) { const d = azar(100); c.llamar('agregar', [d]); esperado.push(d); esperado.sort((a, b) => b - a); } else assert.equal(c.llamar('sacar', []), esperado.shift());
     if (esperado.length) assert.equal(c.llamar('verPrimero', []), esperado[0]);
   }
+});
+
+/* Grafos: cada paso de la lección es un momento por el que pasa el código */
+const foto = (e) => JSON.stringify([e.fichas, e.tabla?.arreglos, [...(e.arbol ?? [])].map((x) => [...x].sort().join()).sort(), e.compania === 'llamadas' ? e.pila : e.cola ?? null]);
+function fotos(p, elegido) {
+  p.elegir(elegido);
+  const r = [];
+  let ultimo;
+  while (!p.terminada()) { ultimo = p.ejecutar('linea'); r.push(foto(ultimo.estado)); }
+  return { r, ultimo };
+}
+const paso = (id, i, vistas) => assert.ok(vistas.r.includes(foto(pasosDe(id)[i].estado)), `${id}, paso ${i + 1}: ${foto(pasosDe(id)[i].estado)}`);
+test('BFS: los pasos de la lección son los del código', () => {
+  const p = practicas.bfs(javaDe('bfs'));
+  const todo = fotos(p, 'Desde Portería');
+  for (const i of [0, 1, 2, 3, 4, 5, 8]) paso('bfs', i, todo);
+  paso('bfs', 7, fotos(p, 'Sendero 5–6 cerrado'));
+  const camino = fotos(p, 'Camino a Coliseo');
+  assert.equal(camino.ultimo.texto, 'Terminó: devuelve [0, 1, 3, 5, 6]');
+  assert.deepEqual(pasosDe('bfs')[6].estado.salida, [0, 1, 3, 5, 6]);
+});
+test('DFS: los pasos de la lección son los del código', () => {
+  const p = practicas.dfs(javaDe('dfs'));
+  const todo = fotos(p, 'Recursivo');
+  for (const i of [0, 1, 2, 3, 4]) paso('dfs', i, todo);
+  const pila = fotos(p, 'Con pila');
+  for (const i of [6, 7]) paso('dfs', i, pila);
+});
+test('componentes: los pasos de la lección son los del código', () => {
+  const p = practicas.componentes(javaDe('componentes'));
+  const { r, ultimo } = fotos(p, 'Tres senderos cerrados');
+  for (const i of [1, 2, 4, 5]) paso('componentes', i, { r });
+  assert.equal(ultimo.estado.vars.cuantas, 3);
+  assert.equal(fotos(p, 'Todo abierto').ultimo.estado.vars.cuantas, 1);
+  assert.equal(fotos(p, 'Cerrados 5–6 y 0–1').ultimo.estado.vars.cuantas, 2);
+});
+test('ciclos: los pasos de la lección y las respuestas son los del código', () => {
+  const p = practicas.ciclos(javaDe('ciclos'));
+  const respuestas = { 'No dirigido': [true, [1, 2, 3]], 'Sin los que cierran': [false, []], Dirigido: [true, [5, 6]], 'Dirigido, con 3 → 5': [false, [7]] };
+  for (const [nombre, [hay, pasos]] of Object.entries(respuestas)) {
+    const vistas = fotos(p, nombre);
+    assert.equal(vistas.ultimo.texto, `Terminó: devuelve ${hay}`, nombre);
+    for (const i of pasos) paso('ciclos', i, vistas);
+  }
+});
+test('grafos: matriz y listas responden igual con las mismas aristas', () => {
+  const p = practicas.grafos(javaDe('grafos'));
+  const respuestas = (modo) => {
+    p.cambiarModo(modo);
+    p.reiniciar();
+    for (const d of p.opciones) if (!p.contiene(d)) p.ejecutar('agregarArista', d);
+    return p.opciones.flatMap((d) => ['hayArista', 'alReves', 'vecinos'].map((op) => p.ejecutar(op, d).texto.split(' · ')[0].replace(/\[(.*)\]/, (_, l) => l.split(', ').sort().join())));
+  };
+  assert.deepEqual(respuestas('Matriz'), respuestas('Listas'));
+  assert.deepEqual(respuestas('Matriz dirigida'), respuestas('Listas dirigidas'));
+  p.cambiarModo('Matriz');
+  p.reiniciar();
+  for (const d of ['2, 4', '3, 5', '4, 5', '5, 6']) p.ejecutar('agregarArista', d);
+  assert.deepEqual(p.estado().tabla, tablaMatriz(SENDEROS));
+});
+
+/* Grafos con pesos */
+const conPesos = (e) => JSON.stringify([e.fichas ?? {}, e.tabla.arreglos, e.tabla.filas?.map((f) => f.celdas.map((c) => c.t)), [...(e.arbol ?? [])].map((x) => [...x].sort().join()).sort(), e.candidatos, [...(e.descartadas ?? [])].sort(), e.vars?.total]);
+function verPesos(id, elegido, pasos) {
+  const p = practicas[id](javaDe(id));
+  p.elegir(elegido);
+  const vistas = new Set();
+  let ultimo;
+  while (!p.terminada()) { ultimo = p.ejecutar('linea'); vistas.add(conPesos(ultimo.estado)); }
+  for (const i of pasos) assert.ok(vistas.has(conPesos(pasosDe(id)[i].estado)), `${id}, paso ${i + 1}: ${conPesos(pasosDe(id)[i].estado)}`);
+  return ultimo;
+}
+test('Dijkstra: los pasos de la lección son los del código', () => {
+  verPesos('dijkstra', 'Desde Portería', [1, 2, 3, 4, 5, 6, 8]);
+  assert.equal(verPesos('dijkstra', 'Camino a Laboratorio', []).texto, 'Terminó: devuelve [0, 2, 3, 5, 4]');
+});
+test('Prim y Kruskal: los pasos son los del código y el total no depende del origen', () => {
+  assert.equal(verPesos('prim', 'Desde Portería', [1, 2, 3, 4, 5, 6, 7, 8]).estado.vars.total, 21);
+  for (const o of ['Desde Auditorio', 'Desde Coliseo']) assert.equal(verPesos('prim', o, []).estado.vars.total, 21);
+  assert.equal(verPesos('kruskal', 'Los minutos del plano', [1, 2, 3, 4, 5, 6, 7, 8]).estado.vars.total, 21);
+});
+test('Floyd-Warshall: los pasos de la lección son los del código', () => {
+  verPesos('floyd', 'Campus', [1, 2, 3, 4, 5, 6, 8]);
+  assert.equal(verPesos('floyd', 'Camino de 1 a 4', [7]).texto, 'Terminó: devuelve [1, 3, 5, 4]');
 });

@@ -110,6 +110,13 @@ progress::-webkit-progress-bar{background:var(--linea)}progress::-webkit-progres
 .hueco.activo rect{fill:var(--vivo)}.dato.activo text{fill:var(--trazo)}.hueco.fijo rect{fill:var(--claro)}.dato.fijo text{fill:#1b2022}.mitad text{fill:var(--tinta);font-size:17px;font-weight:700}
 .resumen{width:100%;border-collapse:collapse;font-size:15px;margin-top:10px}.resumen :is(td,th){text-align:left;vertical-align:top;padding:7px 10px 7px 0;border-top:1px solid var(--linea)}.resumen th{color:var(--gris);font-weight:600}.resumen td:first-child{font-weight:600}
 
+.grafo .bloque text{font-size:15px}.bloque.visto:not(.activo) .arriba,.bloque.visto:not(.activo) .izquierda{fill:var(--claro)}
+.via{fill:none;stroke:light-dark(#8b9495,#5d676a);stroke-width:5;stroke-linecap:round}.via.arbol{stroke:var(--acento);stroke-width:6}.via.viva{stroke:var(--vivo);stroke-width:11}.via.cerrada{stroke-width:4;stroke-dasharray:2 12}
+.punta path{fill:var(--tinta);stroke:var(--hundido);stroke-width:2}.peso rect{fill:var(--tarjeta);stroke:#6b7477;stroke-width:1.2}.peso text{fill:var(--tinta);font-size:16px;font-weight:700}
+.capa line{stroke:var(--gris);stroke-opacity:.45;stroke-dasharray:3 7}.capa text{fill:var(--gris);font-size:15px}
+.memoria rect{fill:var(--tarjeta);stroke:var(--gris);stroke-width:1}.memoria text{fill:var(--tinta);font:600 15px 'Atkinson Mono',monospace}.memoria .titulo{font:700 16px Atkinson,sans-serif}
+.memoria .guia{fill:var(--gris)}.memoria .mira{fill:var(--suave)}.memoria .on{fill:var(--vivo)}.memoria .on+text{fill:#14201d}.memoria .cero+text{fill:var(--gris);font-weight:400}
+
 #dibujo :is(rect,circle,path){stroke:#1b2022;stroke-width:1.8;stroke-linejoin:round}
 #dibujo text{font:700 11px Atkinson,sans-serif;fill:#1b2022}
 #dibujo .a-linea{fill:none}#dibujo .a-punto{fill:#fff}#dibujo :is(.a-punto,.a-caja).activo{fill:var(--vivo)}#dibujo .a-caja{fill:#fff}#dibujo .a-caja.usada:not(.activo){fill:#d3d6cd}#dibujo text.usada{fill:#6b7477}
@@ -195,6 +202,7 @@ kbd{border:1px solid var(--linea);border-radius:5px;padding:0 6px;margin-right:4
   .grafico{display:contents}.grafico-cabeza{padding:10px 2px 0}.grafico-cabeza small{display:none}h1{font-size:22px}
   /* El diagrama queda fijo arriba mientras se lee o se resuelve */
   .escena{position:sticky;top:0;z-index:2;flex:none;height:min(300px,37vh);margin-inline:-10px;border-radius:0;border-inline:0}
+  .escena:has(.grafo){height:min(420px,52vh)}.escena:has(.grafo.alto){height:min(600px,70vh)}
   .escena figure{width:84px;right:8px;top:8px;padding:3px}.escena figcaption{display:none}.leyenda{bottom:4px;left:10px;font-size:13px}
   .tira-cabeza .teclas{display:none}.columna{overflow:visible;gap:10px}
   .codigo{flex:none}.numeradas{height:auto;flex:none;max-height:210px}
