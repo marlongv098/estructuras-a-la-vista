@@ -10,8 +10,9 @@ Libro interactivo de estructuras de datos en español, con diagramas que se muev
 | 4. Árboles | Árboles binarios, recorridos, ancestro común, profundidad y altura, ABB, árbol AVL y sus métodos | Escrito |
 | 5. Montículos | Construir un montículo binario, colas de prioridad, Heapsort, otros problemas | Escrito |
 | 6. Grafos | Representación, BFS, DFS, componentes conexas, detección de ciclos, Dijkstra, Prim, Kruskal, Floyd-Warshall | Escrito |
+| Anexo A. Fundamentos | Lógica formal, teoría de conjuntos (con la interface `Set`), funciones, complejidad espacial y temporal | Escrito |
 
-Cada sección trae pasos, práctica libre, dos ejercicios y tres preguntas. Casi todos los ejercicios ejecutan el código que arma el estudiante y muestran en el diagrama lo que produjo.
+Cada sección de los capítulos trae pasos, práctica libre, dos ejercicios y tres preguntas. Casi todos los ejercicios ejecutan el código que arma el estudiante y muestran en el diagrama lo que produjo. El anexo se lee de corrido: teoría con figuras que se pueden mover y ejercicios con la solución en un desplegable.
 
 ## Uso
 
@@ -33,6 +34,7 @@ src/lecciones/   textos, estados, líneas resaltadas y preguntas (solo datos)
 src/componentes/ la interfaz, en React; App.jsx la une
 src/practicas/   lo que ocurre en la práctica libre de cada lección; memoria.js y memoria-tabla.js ejecutan el código
 src/ejercicios/  problemas de cada capítulo y su revisión
+src/anexo/       textos y ejercicios del anexo (solo datos), y su formato: LaTeX entre $…$, código entre ~…~
 src/App.jsx      une todo: pasos, práctica, ejercicios y dirección (#simples-3)
 src/datos.js     secciones, código Java, sesiones y avance guardado
 java/            código que se muestra en la lección, con sus pruebas JUnit
@@ -52,6 +54,6 @@ Para agregar una lección: escribir su clase Java con pruebas, su archivo en `sr
 
 ## Créditos
 
-Código, textos y dibujos propios. La idea de lecciones por pasos con diagramas en perspectiva se inspira en [Algo Lab](https://byte-sized-algorithms.vercel.app/), de Dilum Sanjaya. Fuentes Atkinson Hyperlegible Next y Mono, del Braille Institute (licencia OFL 1.1).
+Código, textos y dibujos propios. La idea de lecciones por pasos con diagramas en perspectiva se inspira en [Algo Lab](https://byte-sized-algorithms.vercel.app/), de Dilum Sanjaya. Fuentes Atkinson Hyperlegible Next y Mono, del Braille Institute (licencia OFL 1.1). Fórmulas con KaTeX (licencia MIT). El anexo parte del libro [Estructuras Discretas I](https://marlongv098.github.io/Libros/Estructuras_Discretas_I/intro.html), del mismo autor.
 
 Licencia del proyecto: por definir.

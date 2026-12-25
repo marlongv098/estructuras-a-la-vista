@@ -1,0 +1,34 @@
+/* Anexo: páginas para leer de corrido */
+main.hoja-anexo{grid-template-columns:248px minmax(0,1fr) 262px}
+.anexo{overflow-y:auto;padding:26px clamp(16px,4vw,48px) 56px;outline:0}.anexo>*{max-width:760px;margin-inline:auto}
+.numero-anexo{font-weight:650;font-size:15px;color:var(--gris);margin-bottom:8px}.numero-anexo strong{background:var(--tinta);color:var(--tarjeta);border-radius:5px;padding:1px 7px;font-size:13px;margin-right:4px}
+.anexo p,.anexo li{line-height:1.65}.anexo .entrada{font-size:18px;margin-block:10px 0;margin-inline:auto}
+.anexo section{padding-top:38px;scroll-margin-top:0}.anexo section>*+*,.solucion>*+*{margin-top:14px}.solucion>summary+*{margin-top:0}
+.anexo section>ol:not(.lineas){display:grid;gap:14px}
+.anexo ul{margin-bottom:0;padding-left:22px;display:grid;gap:7px}
+.anexo .def{border:1px solid var(--linea);border-radius:11px;background:var(--hundido);padding:12px 18px}.def>strong{display:block;color:var(--acento-texto);font-size:14px;margin-bottom:3px}
+.anexo .formula{overflow-x:auto;overflow-y:hidden;padding-block:4px}.anexo .katex-display{margin:0}.anexo .katex{font-size:1.1em}
+.anexo .resumen{margin:0}.anexo .resumen :is(td,th){vertical-align:middle;padding-block:9px}.tabla-ancha{overflow-x:auto}
+.anexo .problema{overflow-x:auto}.anexo .problema li{line-height:1.7}.anexo :not(.katex *)>code{overflow-wrap:anywhere}
+.figura{border:1px solid var(--linea);border-radius:12px;background:var(--hundido);padding:14px;display:grid;gap:12px}
+.figura svg{display:block;width:100%;max-height:330px}.figura text{fill:var(--tinta);font:650 17px Atkinson,sans-serif;text-anchor:middle}
+.figura text.nombre{fill:var(--gris);font-size:16px}.figura text.fuera{fill:var(--gris);font-weight:400}
+.figura .fichas button[aria-pressed=true]{background:var(--acento);color:var(--sobre-acento);border-color:var(--acento)}.fichas .ya{background:var(--suave);border-color:var(--acento)}
+.anexo .leer{text-align:center}.leer strong{color:var(--acento-texto)}
+.verdad{width:100%;border-collapse:collapse;text-align:center}.verdad :is(th,td){border-top:1px solid var(--linea);padding:8px 2px}.verdad th{font-weight:650}
+.verdad .falso{color:var(--gris)}.verdad .mira td{background:var(--suave);font-weight:750}.verdad .mira .meta{background:var(--vivo);color:#14201d}
+.borde{fill:none;stroke:var(--tinta);stroke-width:2}.zona{fill:var(--vivo);fill-opacity:.55}
+.nodo-f{fill:var(--tarjeta);stroke:var(--gris);stroke-width:1.8}.nodo-f.usado{fill:var(--suave);stroke:var(--acento)}
+.flecha-f{fill:none;stroke:var(--acento);stroke-width:2.6}.punta-f{fill:var(--acento)}.choca .flecha-f,.choca .nodo-f{stroke:var(--mal)}.choca .nodo-f{stroke-width:3}.choca .punta-f{fill:var(--mal)}
+.eje{fill:none;stroke:var(--gris);stroke-width:1.4}.curva{fill:none;stroke:var(--gris);stroke-width:3}.curva.gana{stroke:var(--acento);stroke-width:5}.punto-c{fill:var(--gris)}.punto-c.gana{fill:var(--acento)}.guia-n{stroke:var(--tinta);stroke-width:1.5;stroke-dasharray:4 5}
+.desliza{display:flex;align-items:center;gap:10px;font-weight:650}.desliza input{flex:1;height:32px;accent-color:var(--acento)}
+.sets{display:grid;gap:8px}.sets>div{display:grid;grid-template-columns:170px 1fr;gap:12px;align-items:center;border-top:1px solid var(--linea);padding-top:8px}.sets dt small{display:block}.sets dd{display:flex;flex-wrap:wrap;gap:6px;min-height:34px;align-items:center}.sets dd span{background:var(--losa-lado);color:#f1f2ee;border-radius:7px;padding:3px 10px;font-weight:650}
+.ejercicio-anexo{border:1px solid var(--linea);border-radius:12px;padding:14px 18px;display:grid;gap:10px}.ejercicio-anexo h3{color:var(--acento-texto)}
+details{border:1px solid var(--linea);border-radius:10px;padding:0 14px;background:var(--hundido)}details[open]{padding-bottom:12px}summary{cursor:pointer;font-weight:650;padding:9px 0}
+.solucion .problema{background:var(--tarjeta)}
+.anexo .sigue-anexo{margin-top:34px;font-weight:700}
+.lado-anexo>*{padding:14px 16px}.lado-anexo h2{font-size:16px;margin-bottom:8px}.lado-anexo :is(ol,ul){list-style:none;margin:0;padding:0;display:grid;gap:9px;font-size:15px;line-height:1.35}
+.lado-anexo nav a{color:inherit;text-decoration:none}.lado-anexo nav a:hover{text-decoration:underline}.lado-anexo nav a[aria-current]{font-weight:700;color:var(--acento-texto)}.lado-anexo li span{display:block;color:var(--gris);font-size:14px}
+@media(max-width:1180px){main.hoja-anexo{grid-template-columns:minmax(0,1fr) 240px}}
+@media(max-width:860px){.lado-anexo{order:2}main.hoja-anexo{display:flex;flex-direction:column}.libro:has(.hoja-anexo){height:auto}.anexo,.lado-anexo{overflow:visible}}
+@media(max-width:600px){.sets>div{grid-template-columns:1fr;gap:4px}.figura{padding:10px}.verdad{font-size:15px}.anexo{padding-inline:14px}.ejercicio-anexo{padding:12px}.anexo .resumen{font-size:14px}}

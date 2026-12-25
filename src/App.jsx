@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useReducer, useState } from 'react';
-import { escritas, guardado, sesionDe } from './datos.js';
+import { lazy, Suspense, useEffect, useMemo, useReducer, useState } from 'react';
+import { anexo } from './anexo/index.js';
+import { escritas, sesionDe } from './datos.js';
+import { usePreferencia } from './preferencia.js';
 import { Encabezado } from './componentes/Encabezado.jsx';
 import { Indice } from './componentes/Indice.jsx';
 import { Escenario } from './componentes/Escenario.jsx';
@@ -10,11 +12,16 @@ import { TextoPaso } from './componentes/TextoPaso.jsx';
 import { ControlesPractica, Registro, vistaPractica } from './componentes/Practica.jsx';
 import { Ejercicio, pasosEjercicios, vistaEjercicio } from './componentes/Ejercicio.jsx';
 
+// El anexo trae el motor de fórmulas: se descarga solo al abrirlo.
+const Anexo = lazy(() => import('./componentes/Anexo.jsx').then((m) => ({ default: m.Anexo })));
+
 const MODOS = ['leccion', 'practica', 'ejercicios'];
 
-/** Dirección: #simples-3, #simples-practica, #simples-ejercicios */
+/** Dirección: #simples-3, #simples-practica, #simples-ejercicios. En el anexo: #conjuntos, #conjuntos-set, #conjuntos-ejercicios */
 function leerRuta() {
   const [id, fin = '1'] = location.hash.slice(1).split('-');
+  const delAnexo = anexo.find((s) => s.id === id);
+  if (delAnexo) return { anexo: delAnexo, fin };
   const seccion = escritas.find((s) => s.leccion.id === id) ?? escritas[0];
   if (MODOS.includes(fin)) return { seccion, modo: fin, paso: 0 };
   const paso = Math.min(seccion.leccion.pasos.length, Math.max(1, Number.parseInt(fin, 10) || 1)) - 1;
@@ -29,14 +36,14 @@ function useRuta() {
   }, []);
   return ruta;
 }
-function usePreferencia(clave, inicial) {
-  const [valor, poner] = useState(() => guardado.leer(clave, inicial));
-  useEffect(() => guardado.poner(clave, valor), [clave, valor]);
-  return [valor, poner];
-}
 
 export function App() {
-  const { seccion, modo, paso } = useRuta();
+  const ruta = useRuta();
+  return ruta.anexo ? <Suspense><Anexo seccion={ruta.anexo} fin={ruta.fin} /></Suspense> : <Capitulo ruta={ruta} />;
+}
+
+function Capitulo({ ruta }) {
+  const { seccion, modo, paso } = ruta;
   const { leccion } = seccion;
   const [tema, ponerTema] = usePreferencia('tema', 'oscuro');
   const [leidas, ponerLeidas] = usePreferencia('leidas', []);
