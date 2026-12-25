@@ -8,6 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "node --test pruebas/*.test.js",
+    "coq": "node scripts/coq.mjs",
     "vista": "vite build --mode vista && node scripts/un-archivo.mjs"
   },
   "dependencies": {

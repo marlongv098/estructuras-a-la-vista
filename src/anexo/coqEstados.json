@@ -1,0 +1,1275 @@
+{
+ "y_conmuta": [
+  {
+   "faltan": 1,
+   "supuestos": [
+    "p, q : Prop",
+    "H : p /\\ q"
+   ],
+   "meta": "q /\\ p"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "p, q : Prop",
+    "Hp : p",
+    "Hq : q"
+   ],
+   "meta": "q /\\ p"
+  },
+  {
+   "faltan": 2,
+   "supuestos": [
+    "p, q : Prop",
+    "Hp : p",
+    "Hq : q"
+   ],
+   "meta": "q"
+  },
+  {
+   "faltan": 1,
+   "parte": true
+  },
+  {
+   "faltan": 0
+  }
+ ],
+ "de_morgan_o": [
+  {
+   "faltan": 1,
+   "supuestos": [
+    "p, q : Prop"
+   ],
+   "meta": "~ (p \\/ q) <-> ~ p /\\ ~ q"
+  },
+  {
+   "faltan": 2,
+   "supuestos": [
+    "p, q : Prop"
+   ],
+   "meta": "~ (p \\/ q) -> ~ p /\\ ~ q"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "p, q : Prop",
+    "H : ~ (p \\/ q)"
+   ],
+   "meta": "~ p /\\ ~ q"
+  },
+  {
+   "faltan": 2,
+   "supuestos": [
+    "p, q : Prop",
+    "H : ~ (p \\/ q)"
+   ],
+   "meta": "~ p"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "p, q : Prop",
+    "H : ~ (p \\/ q)",
+    "Hp : p"
+   ],
+   "meta": "False"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "p, q : Prop",
+    "H : ~ (p \\/ q)",
+    "Hp : p"
+   ],
+   "meta": "p \\/ q"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "p, q : Prop",
+    "H : ~ (p \\/ q)",
+    "Hp : p"
+   ],
+   "meta": "p"
+  },
+  {
+   "faltan": 2,
+   "parte": true
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "p, q : Prop",
+    "H : ~ (p \\/ q)",
+    "Hq : q"
+   ],
+   "meta": "False"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "p, q : Prop",
+    "H : ~ (p \\/ q)",
+    "Hq : q"
+   ],
+   "meta": "p \\/ q"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "p, q : Prop",
+    "H : ~ (p \\/ q)",
+    "Hq : q"
+   ],
+   "meta": "q"
+  },
+  {
+   "faltan": 1,
+   "parte": true
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "p, q : Prop",
+    "H : ~ p /\\ ~ q",
+    "Ho : p \\/ q"
+   ],
+   "meta": "False"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "p, q : Prop",
+    "Hnp : ~ p",
+    "Hnq : ~ q",
+    "Ho : p \\/ q"
+   ],
+   "meta": "False"
+  },
+  {
+   "faltan": 2,
+   "supuestos": [
+    "p, q : Prop",
+    "Hnp : ~ p",
+    "Hnq : ~ q",
+    "Hp : p"
+   ],
+   "meta": "False"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "p, q : Prop",
+    "Hnp : ~ p",
+    "Hnq : ~ q",
+    "Hp : p"
+   ],
+   "meta": "p"
+  },
+  {
+   "faltan": 1,
+   "parte": true
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "p, q : Prop",
+    "Hnp : ~ p",
+    "Hnq : ~ q",
+    "Hq : q"
+   ],
+   "meta": "q"
+  },
+  {
+   "faltan": 0
+  }
+ ],
+ "de_morgan_y": [
+  {
+   "faltan": 1,
+   "supuestos": [
+    "p, q : Prop",
+    "H : ~ (p /\\ q)"
+   ],
+   "meta": "~ p \\/ ~ q"
+  },
+  {
+   "faltan": 2,
+   "supuestos": [
+    "p, q : Prop",
+    "H : ~ (p /\\ q)",
+    "Hp : p"
+   ],
+   "meta": "~ p \\/ ~ q"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "p, q : Prop",
+    "H : ~ (p /\\ q)",
+    "Hp : p"
+   ],
+   "meta": "~ q"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "p, q : Prop",
+    "H : ~ (p /\\ q)",
+    "Hp : p",
+    "Hq : q"
+   ],
+   "meta": "False"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "p, q : Prop",
+    "H : ~ (p /\\ q)",
+    "Hp : p",
+    "Hq : q"
+   ],
+   "meta": "p /\\ q"
+  },
+  {
+   "faltan": 2,
+   "supuestos": [
+    "p, q : Prop",
+    "H : ~ (p /\\ q)",
+    "Hp : p",
+    "Hq : q"
+   ],
+   "meta": "p"
+  },
+  {
+   "faltan": 2,
+   "parte": true
+  },
+  {
+   "faltan": 1,
+   "parte": true
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "p, q : Prop",
+    "H : ~ (p /\\ q)",
+    "Hnp : ~ p"
+   ],
+   "meta": "~ p"
+  },
+  {
+   "faltan": 0
+  }
+ ],
+ "suma_pares": [
+  {
+   "faltan": 1,
+   "supuestos": [
+    "a, b : nat",
+    "Ha : par a",
+    "Hb : par b"
+   ],
+   "meta": "par (a + b)"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "a, b, k : nat",
+    "Hk : a = 2 * k",
+    "Hb : par b"
+   ],
+   "meta": "par (a + b)"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "a, b, k : nat",
+    "Hk : a = 2 * k",
+    "m : nat",
+    "Hm : b = 2 * m"
+   ],
+   "meta": "par (a + b)"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "a, b, k : nat",
+    "Hk : a = 2 * k",
+    "m : nat",
+    "Hm : b = 2 * m"
+   ],
+   "meta": "a + b = 2 * (k + m)"
+  },
+  {
+   "faltan": 0
+  }
+ ],
+ "no_todos_impares": [
+  {
+   "faltan": 1,
+   "supuestos": [
+    "H : forall n : nat, impar n"
+   ],
+   "meta": "False"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "H : forall n : nat, impar n",
+    "k : nat",
+    "Hk : 2 = 2 * k + 1"
+   ],
+   "meta": "False"
+  },
+  {
+   "faltan": 0
+  }
+ ],
+ "par_o_impar": [
+  {
+   "faltan": 1,
+   "supuestos": [
+    "n : nat"
+   ],
+   "meta": "par n \\/ impar n"
+  },
+  {
+   "faltan": 2,
+   "supuestos": [],
+   "meta": "par 0 \\/ impar 0"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [],
+   "meta": "par 0"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [],
+   "meta": "0 = 2 * 0"
+  },
+  {
+   "faltan": 1,
+   "parte": true
+  },
+  {
+   "faltan": 2,
+   "supuestos": [
+    "k : nat",
+    "Hp : par k"
+   ],
+   "meta": "par (S k) \\/ impar (S k)"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "k : nat",
+    "Hp : par k"
+   ],
+   "meta": "impar (S k)"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "k, m : nat",
+    "Hm : k = 2 * m"
+   ],
+   "meta": "impar (S k)"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "k, m : nat",
+    "Hm : k = 2 * m"
+   ],
+   "meta": "S k = 2 * m + 1"
+  },
+  {
+   "faltan": 1,
+   "parte": true
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "k : nat",
+    "Hi : impar k"
+   ],
+   "meta": "par (S k)"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "k, m : nat",
+    "Hm : k = 2 * m + 1"
+   ],
+   "meta": "par (S k)"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "k, m : nat",
+    "Hm : k = 2 * m + 1"
+   ],
+   "meta": "S k = 2 * (m + 1)"
+  },
+  {
+   "faltan": 0
+  }
+ ],
+ "cuadrado_impar": [
+  {
+   "faltan": 1,
+   "supuestos": [
+    "n : nat",
+    "H : impar (n * n)"
+   ],
+   "meta": "impar n"
+  },
+  {
+   "faltan": 2,
+   "supuestos": [
+    "n : nat",
+    "H : impar (n * n)",
+    "Hp : par n"
+   ],
+   "meta": "impar n"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "n : nat",
+    "H : impar (n * n)",
+    "k : nat",
+    "Hk : n = 2 * k"
+   ],
+   "meta": "impar n"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "n, m : nat",
+    "Hm : n * n = 2 * m + 1",
+    "k : nat",
+    "Hk : n = 2 * k"
+   ],
+   "meta": "impar n"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "n, m : nat",
+    "Hm : n * n = 2 * m + 1",
+    "k : nat",
+    "Hk : n = 2 * k"
+   ],
+   "meta": "False"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "n, m, k : nat",
+    "Hm : 2 * k * (2 * k) = 2 * m + 1",
+    "Hk : n = 2 * k"
+   ],
+   "meta": "False"
+  },
+  {
+   "faltan": 1,
+   "parte": true
+  },
+  {
+   "faltan": 0
+  }
+ ],
+ "gauss": [
+  {
+   "faltan": 1,
+   "supuestos": [
+    "n : nat"
+   ],
+   "meta": "2 * suma n = n * (n + 1)"
+  },
+  {
+   "faltan": 2,
+   "supuestos": [],
+   "meta": "2 * suma 0 = 0 * (0 + 1)"
+  },
+  {
+   "faltan": 1,
+   "parte": true
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "k : nat",
+    "HI : 2 * suma k = k * (k + 1)"
+   ],
+   "meta": "2 * (suma k + S k) = S k * (S k + 1)"
+  },
+  {
+   "faltan": 0
+  }
+ ],
+ "modus_ponens": [
+  {
+   "faltan": 1,
+   "supuestos": [
+    "p, q : Prop",
+    "H : p /\\ (p -> q)"
+   ],
+   "meta": "q"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "p, q : Prop",
+    "Hp : p",
+    "Hpq : p -> q"
+   ],
+   "meta": "q"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "p, q : Prop",
+    "Hp : p",
+    "Hpq : p -> q"
+   ],
+   "meta": "p"
+  },
+  {
+   "faltan": 0
+  }
+ ],
+ "o_conmuta": [
+  {
+   "faltan": 1,
+   "supuestos": [
+    "p, q : Prop",
+    "H : p \\/ q"
+   ],
+   "meta": "q \\/ p"
+  },
+  {
+   "faltan": 2,
+   "supuestos": [
+    "p, q : Prop",
+    "Hp : p"
+   ],
+   "meta": "q \\/ p"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "p, q : Prop",
+    "Hp : p"
+   ],
+   "meta": "p"
+  },
+  {
+   "faltan": 1,
+   "parte": true
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "p, q : Prop",
+    "Hq : q"
+   ],
+   "meta": "q"
+  },
+  {
+   "faltan": 0
+  }
+ ],
+ "sigue_simple": [
+  {
+   "faltan": 1,
+   "supuestos": [
+    "vacia, negativo : bool"
+   ],
+   "meta": "negb (vacia || negativo) = (negb vacia && negb negativo)%bool"
+  },
+  {
+   "faltan": 4,
+   "supuestos": [],
+   "meta": "negb (true || true) = (negb true && negb true)%bool"
+  },
+  {
+   "faltan": 3,
+   "parte": true
+  },
+  {
+   "faltan": 2,
+   "parte": true
+  },
+  {
+   "faltan": 1,
+   "parte": true
+  },
+  {
+   "faltan": 0
+  }
+ ],
+ "contrapositiva": [
+  {
+   "faltan": 1,
+   "supuestos": [
+    "p, q : Prop",
+    "H : p -> q",
+    "Hnq : ~ q",
+    "Hp : p"
+   ],
+   "meta": "False"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "p, q : Prop",
+    "H : p -> q",
+    "Hnq : ~ q",
+    "Hp : p"
+   ],
+   "meta": "q"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "p, q : Prop",
+    "H : p -> q",
+    "Hnq : ~ q",
+    "Hp : p"
+   ],
+   "meta": "p"
+  },
+  {
+   "faltan": 0
+  }
+ ],
+ "distributiva": [
+  {
+   "faltan": 1,
+   "supuestos": [
+    "p, q, r : Prop",
+    "H : p /\\ (q \\/ r)"
+   ],
+   "meta": "p /\\ q \\/ p /\\ r"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "p, q, r : Prop",
+    "Hp : p",
+    "Ho : q \\/ r"
+   ],
+   "meta": "p /\\ q \\/ p /\\ r"
+  },
+  {
+   "faltan": 2,
+   "supuestos": [
+    "p, q, r : Prop",
+    "Hp : p",
+    "Hq : q"
+   ],
+   "meta": "p /\\ q \\/ p /\\ r"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "p, q, r : Prop",
+    "Hp : p",
+    "Hq : q"
+   ],
+   "meta": "p /\\ q"
+  },
+  {
+   "faltan": 2,
+   "supuestos": [
+    "p, q, r : Prop",
+    "Hp : p",
+    "Hq : q"
+   ],
+   "meta": "p"
+  },
+  {
+   "faltan": 2,
+   "parte": true
+  },
+  {
+   "faltan": 1,
+   "parte": true
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "p, q, r : Prop",
+    "Hp : p",
+    "Hr : r"
+   ],
+   "meta": "p /\\ r"
+  },
+  {
+   "faltan": 2,
+   "supuestos": [
+    "p, q, r : Prop",
+    "Hp : p",
+    "Hr : r"
+   ],
+   "meta": "p"
+  },
+  {
+   "faltan": 1,
+   "parte": true
+  },
+  {
+   "faltan": 0
+  }
+ ],
+ "implicacion": [
+  {
+   "faltan": 1,
+   "supuestos": [
+    "p, q : Prop"
+   ],
+   "meta": "(p -> q) <-> ~ p \\/ q"
+  },
+  {
+   "faltan": 2,
+   "supuestos": [
+    "p, q : Prop"
+   ],
+   "meta": "(p -> q) -> ~ p \\/ q"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "p, q : Prop",
+    "H : p -> q"
+   ],
+   "meta": "~ p \\/ q"
+  },
+  {
+   "faltan": 2,
+   "supuestos": [
+    "p, q : Prop",
+    "H : p -> q",
+    "Hp : p"
+   ],
+   "meta": "~ p \\/ q"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "p, q : Prop",
+    "H : p -> q",
+    "Hp : p"
+   ],
+   "meta": "q"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "p, q : Prop",
+    "H : p -> q",
+    "Hp : p"
+   ],
+   "meta": "p"
+  },
+  {
+   "faltan": 2,
+   "parte": true
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "p, q : Prop",
+    "H : p -> q",
+    "Hnp : ~ p"
+   ],
+   "meta": "~ p"
+  },
+  {
+   "faltan": 1,
+   "parte": true
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "p, q : Prop",
+    "H : ~ p \\/ q",
+    "Hp : p"
+   ],
+   "meta": "q"
+  },
+  {
+   "faltan": 2,
+   "supuestos": [
+    "p, q : Prop",
+    "Hnp : ~ p",
+    "Hp : p"
+   ],
+   "meta": "q"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "p, q : Prop",
+    "Hnp : ~ p",
+    "Hp : p"
+   ],
+   "meta": "False"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "p, q : Prop",
+    "Hnp : ~ p",
+    "Hp : p"
+   ],
+   "meta": "p"
+  },
+  {
+   "faltan": 1,
+   "parte": true
+  },
+  {
+   "faltan": 0
+  }
+ ],
+ "reciproca_falsa": [
+  {
+   "faltan": 1,
+   "supuestos": [
+    "H : forall p q : Prop, (p -> q) -> q -> p"
+   ],
+   "meta": "False"
+  },
+  {
+   "faltan": 2,
+   "supuestos": [
+    "H : forall p q : Prop, (p -> q) -> q -> p"
+   ],
+   "meta": "False -> True"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "H : forall p q : Prop, (p -> q) -> q -> p",
+    "F : False"
+   ],
+   "meta": "True"
+  },
+  {
+   "faltan": 1,
+   "parte": true
+  },
+  {
+   "faltan": 0
+  }
+ ],
+ "no_existe": [
+  {
+   "faltan": 1,
+   "supuestos": [
+    "P : nat -> Prop",
+    "H : ~ (exists x : nat, P x)",
+    "x : nat",
+    "Hx : P x"
+   ],
+   "meta": "False"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "P : nat -> Prop",
+    "H : ~ (exists x : nat, P x)",
+    "x : nat",
+    "Hx : P x"
+   ],
+   "meta": "exists x0 : nat, P x0"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "P : nat -> Prop",
+    "H : ~ (exists x : nat, P x)",
+    "x : nat",
+    "Hx : P x"
+   ],
+   "meta": "P x"
+  },
+  {
+   "faltan": 0
+  }
+ ],
+ "siempre_hay_mayor": [
+  {
+   "faltan": 1,
+   "supuestos": [
+    "x : nat"
+   ],
+   "meta": "exists y : nat, x < y"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "x : nat"
+   ],
+   "meta": "x < x + 1"
+  },
+  {
+   "faltan": 0
+  }
+ ],
+ "no_hay_maximo": [
+  {
+   "faltan": 1,
+   "supuestos": [
+    "H : exists y : nat, forall x : nat, x < y"
+   ],
+   "meta": "False"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "y : nat",
+    "Hy : forall x : nat, x < y"
+   ],
+   "meta": "False"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "y : nat",
+    "Hy : y < y"
+   ],
+   "meta": "False"
+  },
+  {
+   "faltan": 0
+  }
+ ],
+ "cuadrado_par": [
+  {
+   "faltan": 1,
+   "supuestos": [
+    "n : nat",
+    "H : par n"
+   ],
+   "meta": "par (n * n)"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "n, k : nat",
+    "Hk : n = 2 * k"
+   ],
+   "meta": "par (n * n)"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "n, k : nat",
+    "Hk : n = 2 * k"
+   ],
+   "meta": "n * n = 2 * (2 * k * k)"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "n, k : nat",
+    "Hk : n = 2 * k"
+   ],
+   "meta": "2 * k * (2 * k) = 2 * (2 * k * k)"
+  },
+  {
+   "faltan": 0
+  }
+ ],
+ "suma_dos_impares": [
+  {
+   "faltan": 1,
+   "supuestos": [
+    "a, b : nat",
+    "Ha : impar a",
+    "Hb : impar b"
+   ],
+   "meta": "par (a + b)"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "a, b, k : nat",
+    "Hk : a = 2 * k + 1",
+    "Hb : impar b"
+   ],
+   "meta": "par (a + b)"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "a, b, k : nat",
+    "Hk : a = 2 * k + 1",
+    "m : nat",
+    "Hm : b = 2 * m + 1"
+   ],
+   "meta": "par (a + b)"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "a, b, k : nat",
+    "Hk : a = 2 * k + 1",
+    "m : nat",
+    "Hm : b = 2 * m + 1"
+   ],
+   "meta": "a + b = 2 * (k + m + 1)"
+  },
+  {
+   "faltan": 0
+  }
+ ],
+ "tres_n_mas_2": [
+  {
+   "faltan": 1,
+   "supuestos": [
+    "n : nat",
+    "H : par (3 * n + 2)"
+   ],
+   "meta": "par n"
+  },
+  {
+   "faltan": 2,
+   "supuestos": [
+    "n : nat",
+    "H : par (3 * n + 2)",
+    "Hp : par n"
+   ],
+   "meta": "par n"
+  },
+  {
+   "faltan": 1,
+   "parte": true
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "n : nat",
+    "H : par (3 * n + 2)",
+    "Hi : impar n"
+   ],
+   "meta": "False"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "n, m : nat",
+    "Hm : 3 * n + 2 = 2 * m",
+    "Hi : impar n"
+   ],
+   "meta": "False"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "n, m : nat",
+    "Hm : 3 * n + 2 = 2 * m",
+    "k : nat",
+    "Hk : n = 2 * k + 1"
+   ],
+   "meta": "False"
+  },
+  {
+   "faltan": 0
+  }
+ ],
+ "siete_n_mas_4": [
+  {
+   "faltan": 1,
+   "supuestos": [
+    "n : nat"
+   ],
+   "meta": "par n <-> par (7 * n + 4)"
+  },
+  {
+   "faltan": 2,
+   "supuestos": [
+    "n : nat"
+   ],
+   "meta": "par n -> par (7 * n + 4)"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "n : nat",
+    "H : par n"
+   ],
+   "meta": "par (7 * n + 4)"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "n, k : nat",
+    "Hk : n = 2 * k"
+   ],
+   "meta": "par (7 * n + 4)"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "n, k : nat",
+    "Hk : n = 2 * k"
+   ],
+   "meta": "7 * n + 4 = 2 * (7 * k + 2)"
+  },
+  {
+   "faltan": 1,
+   "parte": true
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "n : nat",
+    "H : par (7 * n + 4)"
+   ],
+   "meta": "par n"
+  },
+  {
+   "faltan": 2,
+   "supuestos": [
+    "n : nat",
+    "H : par (7 * n + 4)",
+    "Hp : par n"
+   ],
+   "meta": "par n"
+  },
+  {
+   "faltan": 1,
+   "parte": true
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "n : nat",
+    "H : par (7 * n + 4)",
+    "Hi : impar n"
+   ],
+   "meta": "False"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "n, m : nat",
+    "Hm : 7 * n + 4 = 2 * m",
+    "Hi : impar n"
+   ],
+   "meta": "False"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "n, m : nat",
+    "Hm : 7 * n + 4 = 2 * m",
+    "k : nat",
+    "Hk : n = 2 * k + 1"
+   ],
+   "meta": "False"
+  },
+  {
+   "faltan": 0
+  }
+ ],
+ "suma_impares": [
+  {
+   "faltan": 1,
+   "supuestos": [
+    "n : nat"
+   ],
+   "meta": "impares n = n * n"
+  },
+  {
+   "faltan": 2,
+   "supuestos": [],
+   "meta": "impares 0 = 0 * 0"
+  },
+  {
+   "faltan": 1,
+   "parte": true
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "k : nat",
+    "HI : impares k = k * k"
+   ],
+   "meta": "impares k + (k + (k + 0) + 1) = S k * S k"
+  },
+  {
+   "faltan": 0
+  }
+ ],
+ "menor_que_potencia": [
+  {
+   "faltan": 1,
+   "supuestos": [
+    "n : nat"
+   ],
+   "meta": "n < 2 ^ n"
+  },
+  {
+   "faltan": 2,
+   "supuestos": [],
+   "meta": "0 < 2 ^ 0"
+  },
+  {
+   "faltan": 1,
+   "supuestos": [],
+   "meta": "0 < 1"
+  },
+  {
+   "faltan": 1,
+   "parte": true
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "k : nat",
+    "HI : k < 2 ^ k"
+   ],
+   "meta": "S k < 2 ^ k + (2 ^ k + 0)"
+  },
+  {
+   "faltan": 0
+  }
+ ],
+ "nodos_perfecto": [
+  {
+   "faltan": 1,
+   "supuestos": [
+    "h : nat"
+   ],
+   "meta": "nodos h + 1 = 2 ^ (h + 1)"
+  },
+  {
+   "faltan": 2,
+   "supuestos": [],
+   "meta": "nodos 0 + 1 = 2 ^ (0 + 1)"
+  },
+  {
+   "faltan": 1,
+   "parte": true
+  },
+  {
+   "faltan": 1,
+   "supuestos": [
+    "k : nat",
+    "HI : nodos k + 1 = 2 ^ (k + 1)"
+   ],
+   "meta": "S (nodos k + (nodos k + 0) + 1) = 2 ^ (k + 1) + (2 ^ (k + 1) + 0)"
+  },
+  {
+   "faltan": 0
+  }
+ ]
+}

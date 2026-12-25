@@ -6,6 +6,7 @@ import { aHtml } from '../anexo/formato.js';
 import { extraerMetodo, limpiarJava } from '../codigo.js';
 import { usePreferencia } from '../preferencia.js';
 import { Linea } from './Codigo.jsx';
+import { DefinicionCoq, PasosCoq, RetoCoq } from './Coq.jsx';
 import { Encabezado, MODOS_ANEXO } from './Encabezado.jsx';
 import { FIGURAS } from './FigurasAnexo.jsx';
 import { Indice } from './Indice.jsx';
@@ -21,6 +22,8 @@ function Bloque({ b }) {
   if (b.def) return <div className="def"><strong>{b.def}</strong><Html t={b.texto} /></div>;
   if (b.lista) return <ul>{b.lista.map((x) => <Html de="li" key={x} t={x} />)}</ul>;
   if (b.java) return <Codigo lineas={metodo(b.java)} />;
+  if (b.coq) return <PasosCoq nombre={b.coq} />;
+  if (b.coqDefinicion) return <DefinicionCoq nombres={b.coqDefinicion} />;
   if (b.codigo) return <Codigo lineas={b.codigo} />;
   if (b.figura) { const Figura = FIGURAS[b.figura]; return <div className="figura"><Figura /></div>; }
   const [cabeza, ...filas] = b.tabla;
@@ -42,6 +45,7 @@ function Ejercicio({ n, x }) {
       <Html t={x.e} />
       {x.codigo && <Codigo lineas={x.codigo} />}
       {x.java && <Codigo lineas={metodo(x.java)} />}
+      {x.coq && <RetoCoq nombres={x.coq} />}
       {x.pista && <details><summary>Ver una pista</summary><Html t={x.pista} /></details>}
       <details className="solucion"><summary>Ver la solución</summary><Bloques lista={x.s} /></details>
     </li>

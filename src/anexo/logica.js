@@ -1,9 +1,11 @@
+import { ejerciciosCoq, temasCoq } from './logicaCoq.js';
+
 const t = String.raw;
 
 export const logica = {
   id: 'logica',
   titulo: 'Lógica formal',
-  intro: t`La lógica formal mira la forma de un razonamiento, no su tema. Sirve para decidir si una conclusión se sigue de lo que se supuso, y es la misma lógica de las condiciones de un ~if~.`,
+  intro: t`La lógica formal mira la forma de un razonamiento, no su tema. Sirve para decidir si una conclusión se sigue de lo que se supuso, y es la misma lógica de las condiciones de un ~if~. Al final, las demostraciones se escriben en Coq, un programa que revisa cada paso.`,
   usa: [['Recorridos de árboles', 'recorridos', 'La inducción explica por qué funciona un método recursivo.'], ['Montículos', 'monticulo', 'Su regla es un «para todo»: cada padre es mayor o igual que sus hijos.']],
   temas: [
     { id: 'proposiciones', titulo: 'Proposiciones', bloques: [
@@ -53,6 +55,7 @@ export const logica = {
       t`$$1 + \dots + k + (k+1) = \frac{k(k+1)}{2} + (k+1) = \frac{(k+1)(k+2)}{2}$$`,
       t`Es la misma fórmula con $n = k + 1$. Un método recursivo se justifica igual: el caso base es la base, y confiar en la llamada con un dato más pequeño es la hipótesis de inducción.`,
     ] },
+    ...temasCoq,
   ],
   ejercicios: [
     { grupo: 'Proposiciones y tablas', lista: [
@@ -97,5 +100,6 @@ export const logica = {
       { e: t`En un árbol binario perfecto cada nodo interno tiene dos hijos y todas las hojas están a la misma profundidad. Demuestra que si su altura es $h$, tiene $2^{h+1} - 1$ nodos. Una hoja sola tiene altura 0.`,
         s: [t`**Base.** Con $h = 0$ hay un nodo, y $2^1 - 1 = 1$.`, t`**Paso inductivo.** Supongamos que se cumple para altura $k$. Un árbol perfecto de altura $k + 1$ es una raíz con dos subárboles perfectos de altura $k$:`, t`$$1 + 2\,(2^{k+1} - 1) = 2^{k+2} - 1$$`, t`Es la fórmula para $h = k + 1$. Por eso la [altura](#altura-1) de un árbol lleno crece como $\log_2 n$.`] },
     ] },
+    ...ejerciciosCoq,
   ],
 };

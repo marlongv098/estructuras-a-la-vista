@@ -10,7 +10,7 @@ Libro interactivo de estructuras de datos en español, con diagramas que se muev
 | 4. Árboles | Árboles binarios, recorridos, ancestro común, profundidad y altura, ABB, árbol AVL y sus métodos | Escrito |
 | 5. Montículos | Construir un montículo binario, colas de prioridad, Heapsort, otros problemas | Escrito |
 | 6. Grafos | Representación, BFS, DFS, componentes conexas, detección de ciclos, Dijkstra, Prim, Kruskal, Floyd-Warshall | Escrito |
-| Anexo A. Fundamentos | Lógica formal, teoría de conjuntos (con la interface `Set`), funciones, complejidad espacial y temporal | Escrito |
+| Anexo A. Fundamentos | Lógica formal (con demostraciones en Coq), teoría de conjuntos (con la interface `Set`), funciones, complejidad espacial y temporal | Escrito |
 
 Cada sección de los capítulos trae pasos, práctica libre, dos ejercicios y tres preguntas. Casi todos los ejercicios ejecutan el código que arma el estudiante y muestran en el diagrama lo que produjo. El anexo se lee de corrido: teoría con figuras que se pueden mover y ejercicios con la solución en un desplegable.
 
@@ -37,10 +37,11 @@ src/ejercicios/  problemas de cada capítulo y su revisión
 src/anexo/       textos y ejercicios del anexo (solo datos), y su formato: LaTeX entre $…$, código entre ~…~
 src/App.jsx      une todo: pasos, práctica, ejercicios y dirección (#simples-3)
 src/datos.js     secciones, código Java, sesiones y avance guardado
+coq/Logica.v     demostraciones del anexo A.1; «npm run coq» las comprueba y guarda lo que responde Coq en cada paso
 java/            código que se muestra en la lección, con sus pruebas JUnit
 ```
 
-La página lee los archivos `.java` directamente: el código que ve el estudiante es el mismo que se compila y se prueba.
+La página lee los archivos `.java` directamente: el código que ve el estudiante es el mismo que se compila y se prueba. Con Coq pasa igual: después de cambiar `coq/Logica.v` hay que correr `npm run coq`, que necesita Coq instalado (probado con 8.18 y con Rocq 9.2). La publicación no lo necesita.
 
 `npm run vista` genera la página en un solo archivo, para compartir una vista previa.
 
